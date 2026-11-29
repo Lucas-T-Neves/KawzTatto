@@ -3,6 +3,11 @@ package com.kawz.tattoo.domain.imagem;
 import com.kawz.tattoo.api.imagem.ImagemMapper;
 import com.kawz.tattoo.api.imagem.dto.ImagemInput;
 import com.kawz.tattoo.api.imagem.dto.ImagemResponse;
+import com.kawz.tattoo.api.imagem.dto.UploadLoteResponse;
+import com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient;
+import com.kawz.tattoo.domain.exception.IntegracaoException;
+import java.util.ArrayList;
+import java.util.Set;
 import com.kawz.tattoo.application.gateway.ArmazenamentoImagensGateway;
 import com.kawz.tattoo.domain.exception.BusinessException;
 import com.kawz.tattoo.domain.exception.ResourceNotFoundException;
@@ -25,9 +30,15 @@ public class ImagemService {
     private final ImagemRepository imagens;
     private final ProjetoRepository projetos;
     private final ArmazenamentoImagensGateway armazenamento;
+    private final ArquivoRemotoClient arquivos;
+
+    static final int MAX_ARQUIVOS_POR_ENVIO = 10;
+    static final long MAX_BYTES_POR_ARQUIVO = 10L * 1024 * 1024;
+    static final Set<String> TIPOS_PERMITIDOS = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
 
     public ImagemService(ImagemRepository imagens, ProjetoRepository projetos,
-                         ArmazenamentoImagensGateway armazenamento) {
+                         ArmazenamentoImagensGateway armazenamento, ArquivoRemotoClient arquivos) {
+        this.arquivos = arquivos;
         this.imagens = imagens;
         this.projetos = projetos;
         this.armazenamento = armazenamento;
@@ -59,6 +70,53 @@ public class ImagemService {
             throw ex;
         }
     }
+
+    /**
+     * Upload múltiplo. Cada arquivo é validado e enviado de forma independente: um arquivo ruim
+     * não derruba os demais, e o retorno informa quais foram enviados e quais falharam.
+     * Não é {@code @Transactional}: cada {@link #enviar} já tem a sua transação.
+     */
+    public UploadLoteResponse enviarVarias(Integer projetoId, List<MultipartFile> arquivosEnviados, Integer tatuadorId) {
+        obterProjetoDoTatuador(projetoId, tatuadorId);
+        List<MultipartFile> lista = arquivosEnviados == null ? List.of()
+                : arquivosEnviados.stream().filter(a -> a != null && !a.isEmpty()).toList();
+        if (lista.isEmpty()) throw new BusinessException("Envie ao menos uma imagem");
+        if (lista.size() > MAX_ARQUIVOS_POR_ENVIO) {
+            throw new BusinessException("Envie no máximo " + MAX_ARQUIVOS_POR_ENVIO + " imagens por vez");
+        }
+        List<ImagemResponse> enviadas = new ArrayList<>();
+        List<UploadLoteResponse.Falha> falhas = new ArrayList<>();
+        for (MultipartFile arquivo : lista) {
+            String nome = arquivo.getOriginalFilename() == null ? "arquivo" : arquivo.getOriginalFilename();
+            try {
+                if (!TIPOS_PERMITIDOS.contains(String.valueOf(arquivo.getContentType()).toLowerCase())) {
+                    throw new BusinessException("Formato não suportado (use JPG, PNG, WebP ou GIF)");
+                }
+                if (arquivo.getSize() > MAX_BYTES_POR_ARQUIVO) {
+                    throw new BusinessException("O arquivo excede o limite de 10 MB");
+                }
+                enviadas.add(enviar(projetoId, arquivo, tatuadorId));
+            } catch (BusinessException | IntegracaoException ex) {
+                falhas.add(new UploadLoteResponse.Falha(nome, ex.getMessage()));
+            } catch (RuntimeException ex) {
+                falhas.add(new UploadLoteResponse.Falha(nome, "Falha inesperada ao enviar o arquivo"));
+            }
+        }
+        return new UploadLoteResponse(enviadas, falhas);
+    }
+
+    /** Conteúdo da imagem para download (Content-Disposition: attachment). */
+    @Transactional(readOnly = true)
+    public Download baixar(Integer id, Integer tatuadorId) {
+        Imagem imagem = obterDoTatuador(id, tatuadorId);
+        if (imagem.getUrl() == null || imagem.getUrl().isBlank()) throw new BusinessException("Imagem sem arquivo disponível");
+        ImagemResponse resposta = ImagemMapper.toResponse(imagem);
+        String base = resposta.nome() == null ? "referencia-" + id : resposta.nome();
+        String nome = imagem.getFormato() == null || imagem.getFormato().isBlank() ? base : base + "." + imagem.getFormato();
+        return new Download(arquivos.baixar(imagem.getUrl()), nome);
+    }
+
+    public record Download(ArquivoRemotoClient.Arquivo arquivo, String nome) {}
 
     @Transactional(readOnly = true)
     public List<ImagemResponse> listarPorProjeto(Integer projetoId, Integer tatuadorId) {

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-/** Upload e remoção de imagens no Cloudinary (SDK oficial). Sem chaves configuradas, o upload falha com 502. */
+/** Imagens de referência ficam em projects/{projetoId}/references. Upload e remoção de imagens no Cloudinary (SDK oficial). Sem chaves configuradas, o upload falha com 502. */
 @Component
 public class CloudinaryClient {
     private static final Logger log = LoggerFactory.getLogger(CloudinaryClient.class);
@@ -41,7 +41,7 @@ public class CloudinaryClient {
         if (!configurado) throw new IntegracaoException("Cloudinary não configurado (defina CLOUDINARY_*)");
         try {
             Map<?, ?> r = cloudinary.uploader().upload(conteudo, ObjectUtils.asMap(
-                    "folder", pasta + "/projetos/" + projetoId,
+                    "folder", "projects/" + projetoId + "/references",
                     "resource_type", "image"));
             return new Enviada(
                     String.valueOf(r.get("public_id")),

@@ -10,6 +10,10 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.kawz.tattoo.api.imagem.dto.UploadLoteResponse;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 @RestController
@@ -34,6 +38,28 @@ public class ImagemController {
     public ImagemResponse enviar(@PathVariable Integer projetoId,
                                  @RequestParam("arquivo") MultipartFile arquivo) {
         return service.enviar(projetoId, arquivo, tatuadorAutenticado.id());
+    }
+
+    /**
+     * Upload múltiplo (campo "arquivos", repetido). Responde 201 se todos foram enviados e 207
+     * (Multi-Status) se algum falhou; o corpo lista enviadas e falhas por arquivo.
+     */
+    @PostMapping(path = "/api/v1/projetos/{projetoId}/imagens/lote", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UploadLoteResponse> enviarVarias(@PathVariable Integer projetoId,
+                                                           @RequestParam("arquivos") List<MultipartFile> arquivos) {
+        UploadLoteResponse resultado = service.enviarVarias(projetoId, arquivos, tatuadorAutenticado.id());
+        return ResponseEntity.status(resultado.falhas().isEmpty() ? HttpStatus.CREATED : HttpStatus.MULTI_STATUS)
+                .body(resultado);
+    }
+
+    @GetMapping("/api/v1/imagens/{id}/download")
+    public ResponseEntity<byte[]> baixar(@PathVariable Integer id) {
+        var download = service.baixar(id, tatuadorAutenticado.id());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(download.nome()).build().toString())
+                .contentType(download.arquivo().tipo())
+                .body(download.arquivo().conteudo());
     }
 
     @GetMapping("/api/v1/imagens/{id}")
