@@ -153,6 +153,9 @@ class AcessoCruzadoApiTest {
         assertThat(api.get("/api/v1/projetos/" + a.projeto() + "/follow-ups", tb).status()).isEqualTo(404);
         assertThat(api.get("/api/v1/projetos/" + a.projeto() + "/orcamentos", tb).status()).isEqualTo(404);
         assertThat(api.get("/api/v1/projetos/" + a.projeto() + "/imagens", tb).status()).isEqualTo(404);
+        assertThat(api.get("/api/v1/projetos/" + a.projeto() + "/anamneses", tb).status()).isEqualTo(404);
+        assertThat(api.uploadVarios("/api/v1/projetos/" + a.projeto() + "/imagens/lote", tb, "arquivos",
+                java.util.List.of(new com.kawz.tattoo.support.HttpApi.Parte("x.png", "image/png", new byte[]{1}))).status()).isEqualTo(404);
         assertThat(api.get("/api/v1/projetos/" + a.projeto() + "/caracteristicas", tb).status()).isEqualTo(404);
         assertThat(api.put("/api/v1/projetos/" + a.projeto() + "/caracteristicas",
                 "{\"localizacaoCorpo\":\"braco\"}", tb).status()).isEqualTo(404);
@@ -173,6 +176,7 @@ class AcessoCruzadoApiTest {
         assertThat(api.delete("/api/v1/orcamentos/" + a.orcamento(), tb).status()).isEqualTo(404);
 
         assertThat(api.get("/api/v1/imagens/" + a.imagem(), tb).status()).isEqualTo(404);
+        assertThat(api.get("/api/v1/imagens/" + a.imagem() + "/download", tb).status()).isEqualTo(404);
         assertThat(api.delete("/api/v1/imagens/" + a.imagem(), tb).status()).isEqualTo(404);
 
         assertThat(api.get("/api/v1/atividades/" + a.atividade(), tb).status()).isEqualTo(404);

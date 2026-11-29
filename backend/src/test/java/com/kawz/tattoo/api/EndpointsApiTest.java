@@ -56,16 +56,16 @@ class EndpointsApiTest {
     static void propriedades(DynamicPropertyRegistry r) {
         // banco H2 próprio deste contexto (evita um contexto derrubar as tabelas do outro)
         r.add("spring.datasource.url", () -> "jdbc:h2:mem:kawz-endpoints;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
-        r.add("apitemplate.base-url", apiTemplate::url);
-        r.add("apitemplate.api-key", () -> "chave-apitemplate");
-        r.add("apitemplate.template-anamnese-id", () -> "tpl-1");
-        r.add("nylas.base-url", nylas::url);
-        r.add("nylas.api-key", () -> "chave-nylas");
-        r.add("nylas.grant-id", () -> "grant-1");
-        r.add("nylas.calendar-id", () -> "primary");
-        r.add("cloudinary.cloud-name", () -> "");
-        r.add("cloudinary.api-key", () -> "");
-        r.add("cloudinary.api-secret", () -> "");
+        r.add("kawz.integracoes.apitemplate.base-url", apiTemplate::url);
+        r.add("kawz.integracoes.apitemplate.api-key", () -> "chave-apitemplate");
+        r.add("kawz.integracoes.apitemplate.template-id", () -> "tpl-1");
+        r.add("kawz.integracoes.nylas.base-url", nylas::url);
+        r.add("kawz.integracoes.nylas.api-key", () -> "chave-nylas");
+        r.add("kawz.integracoes.nylas.grant-id", () -> "grant-1");
+        r.add("kawz.integracoes.nylas.calendar-id", () -> "primary");
+        r.add("kawz.integracoes.cloudinary.cloud-name", () -> "");
+        r.add("kawz.integracoes.cloudinary.api-key", () -> "");
+        r.add("kawz.integracoes.cloudinary.api-secret", () -> "");
     }
 
     @AfterAll
@@ -75,6 +75,7 @@ class EndpointsApiTest {
     }
 
     @MockitoBean CloudinaryClient cloudinary;
+    @MockitoBean com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient arquivoRemoto;
     @Value("${local.server.port}") int port;
 
     HttpApi api;
@@ -222,22 +223,39 @@ class EndpointsApiTest {
         assertThat(musica).isEqualTo("Rock");
         assertThat((String) prefAtualizada.json("$.faixaOrcamento")).isEqualTo("1500-2500");
 
-        // anamneses (1:N)
-        R anamnese = api.post("/api/v1/anamneses",
-                "{\"clienteId\":" + id + ",\"dadosSaude\":\"Sem alergias\",\"preparacaoTatuagem\":\"Jejum leve\"}", t);
-        assertThat(anamnese.status()).isEqualTo(201);
+        // projeto -> sessão -> anamnese (1:1 por sessão)
+        int projetoIdAnamnese = api.criarProjeto(t, auth.tatuadorId(), id);
+        R sessaoAnamnese = api.post("/api/v1/sessoes",
+                "{\"projetoId\":" + projetoIdAnamnese + ",\"dataHorario\":\"2030-06-15T10:00:00\",\"localAtendimento\":\"Estudio\",\"statusSessao\":\"AGENDADA\"}", t);
+        assertThat(sessaoAnamnese.status()).isEqualTo(201);
+        int sessaoIdAnamnese = sessaoAnamnese.json("$.id");
+        R anamnese = api.post("/api/v1/sessoes/" + sessaoIdAnamnese + "/anamnese",
+                "{\"nome\":\"Ana Maria\",\"cpf\":\"111.222.333-44\",\"saude\":{\"outroProblema\":\"Sem alergias\"},\"procedimento\":{\"observacoes\":\"Jejum leve\"}}", t);
+        assertThat(anamnese.status()).withFailMessage("Resposta da anamnese: %s", anamnese.body()).isEqualTo(201);
         int anamneseId = anamnese.json("$.id");
         assertThat(api.get("/api/v1/anamneses/" + anamneseId, t).status()).isEqualTo(200);
-        R anamneses = api.get("/api/v1/clientes/" + id + "/anamneses", t);
+        R anamneses = api.get("/api/v1/sessoes/" + sessaoIdAnamnese + "/anamnese", t);
         assertThat(anamneses.status()).isEqualTo(200);
-        int qtdAnamneses = anamneses.json("$.length()");
-        assertThat(qtdAnamneses).isGreaterThanOrEqualTo(1);
+        assertThat((Integer) anamneses.json("$.id")).isEqualTo(anamneseId);
         R anamnesePdf = api.post("/api/v1/anamneses/" + anamneseId + "/pdf", null, t);
         assertThat(anamnesePdf.status()).isEqualTo(200);
         assertThat((String) anamnesePdf.json("$.pdfUrl")).isEqualTo("https://pdf.exemplo/anamnese.pdf");
         assertThat((String) anamnesePdf.json("$.transactionRef")).isEqualTo("tx-42");
+        // listagem por projeto (uma consulta) e download com Content-Disposition via backend
+        R doProjeto = api.get("/api/v1/projetos/" + projetoIdAnamnese + "/anamneses", t);
+        assertThat(doProjeto.status()).isEqualTo(200);
+        assertThat((Integer) doProjeto.json("$[0].id")).isEqualTo(anamneseId);
+        assertThat((Integer) doProjeto.json("$[0].sessaoId")).isEqualTo(sessaoIdAnamnese);
+        assertThat((String) doProjeto.json("$[0].status")).isEqualTo("READY");
+        when(arquivoRemoto.baixar("https://pdf.exemplo/anamnese.pdf")).thenReturn(
+                new com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient.Arquivo(
+                        "%PDF-fake".getBytes(), org.springframework.http.MediaType.APPLICATION_PDF));
+        R download = api.get("/api/v1/anamneses/" + anamneseId + "/download", t);
+        assertThat(download.status()).isEqualTo(200);
+        assertThat(download.body()).isEqualTo("%PDF-fake");
+        assertThat(api.get("/api/v1/projetos/9999999/anamneses", t).status()).isEqualTo(404);
         assertThat(api.put("/api/v1/anamneses/" + anamneseId,
-                "{\"clienteId\":" + id + ",\"dadosSaude\":\"Asma\"}", t).status()).isEqualTo(405);
+                "{\"dadosSaude\":\"Asma\"}", t).status()).isEqualTo(405);
         assertThat(api.delete("/api/v1/anamneses/" + anamneseId, t).status()).isEqualTo(204);
         assertThat(api.get("/api/v1/anamneses/" + anamneseId, t).status()).isEqualTo(404);
 
@@ -261,6 +279,8 @@ class EndpointsApiTest {
         assertThat(api.delete("/api/v1/follow-ups/" + followUpId, t).status()).isEqualTo(204);
 
         // exclusão
+        assertThat(api.delete("/api/v1/sessoes/" + sessaoIdAnamnese, t).status()).isEqualTo(204);
+        assertThat(api.delete("/api/v1/projetos/" + projetoIdAnamnese, t).status()).isEqualTo(204);
         assertThat(api.delete("/api/v1/clientes/" + id, t).status()).isEqualTo(204);
         assertThat(api.get("/api/v1/clientes/" + id, t).status()).isEqualTo(404);
     }
@@ -515,6 +535,37 @@ class EndpointsApiTest {
     }
 
     // ------------------------------------------------------------------ imagens + Cloudinary
+
+    @Test
+    void uploadMultiploInformaSucessosEFalhasEBaixaPeloBackend() {
+        int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Gabi"));
+        when(cloudinary.enviar(any(byte[].class), anyInt())).thenReturn(
+                new CloudinaryClient.Enviada("projects/1/references/lote", "https://res.cloudinary.com/x/lote.png",
+                        "png", 10L, 100, 100));
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G'};
+        R lote = api.uploadVarios("/api/v1/projetos/" + projetoId + "/imagens/lote", t, "arquivos", java.util.List.of(
+                new HttpApi.Parte("ok.png", "image/png", png),
+                new HttpApi.Parte("nota.txt", "text/plain", "oi".getBytes())));
+        assertThat(lote.status()).isEqualTo(207);
+        int enviadas = lote.json("$.enviadas.length()");
+        int falhas = lote.json("$.falhas.length()");
+        assertThat(enviadas).isEqualTo(1);
+        assertThat(falhas).isEqualTo(1);
+        assertThat((String) lote.json("$.falhas[0].arquivo")).isEqualTo("nota.txt");
+        int imagemId = lote.json("$.enviadas[0].id");
+
+        R tudoOk = api.uploadVarios("/api/v1/projetos/" + projetoId + "/imagens/lote", t, "arquivos", java.util.List.of(
+                new HttpApi.Parte("a.png", "image/png", png)));
+        assertThat(tudoOk.status()).isEqualTo(201);
+
+        when(arquivoRemoto.baixar("https://res.cloudinary.com/x/lote.png")).thenReturn(
+                new com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient.Arquivo(
+                        png, org.springframework.http.MediaType.IMAGE_PNG));
+        assertThat(api.get("/api/v1/imagens/" + imagemId + "/download", t).status()).isEqualTo(200);
+        assertThat(api.get("/api/v1/imagens/9999999/download", t).status()).isEqualTo(404);
+        assertThat(api.uploadVarios("/api/v1/projetos/9999999/imagens/lote", t, "arquivos", java.util.List.of(
+                new HttpApi.Parte("a.png", "image/png", png))).status()).isEqualTo(404);
+    }
 
     @Test
     void imagensCrudManualEUploadParaOCloudinary() {
