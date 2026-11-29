@@ -1,9 +1,7 @@
 -- Script adaptado para o Segundo DER (DER-KawzTattoo.png)
 -- MySQL 8+
 --
--- Correção aplicada: anamnese é 1:N por cliente ("1 cliente tem uma ou muitas").
--- A tabela anamnese saiu da seção 1 e passou a ter cliente_id NOT NULL (FK),
--- e a coluna cliente.anamnese_id (com sua unique) foi removida.
+-- Correção aplicada: anamnese pertence à sessão; há no máximo uma por sessão.
 -- Preferências do cliente permanece 1:1 (FK preferencias_cliente_id em cliente).
 
 CREATE DATABASE IF NOT EXISTS kanz_tattoo;
@@ -77,7 +75,7 @@ CREATE TABLE cliente (
     FOREIGN KEY (tatuador_id) REFERENCES tatuador (id)
 );
 
--- 1 cliente -> 1 ou muitas anamneses (FK na anamnese; correção do DER)
+-- 1 sessão -> 0 ou 1 anamnese (a FK é adicionada após a criação de sessão)
 CREATE TABLE anamnese (
   id INT NOT NULL AUTO_INCREMENT,
   logo_url VARCHAR(1000) NULL,
@@ -103,10 +101,9 @@ CREATE TABLE anamnese (
   documento_assinado_em TIMESTAMP NULL,
   dados_saude VARCHAR(45) NULL,
   preparacao_tatuagem VARCHAR(45) NULL,
-  cliente_id INT NOT NULL,
+  sessao_id INT NOT NULL,
   PRIMARY KEY (id),
-  CONSTRAINT fk_anamnese_cliente
-    FOREIGN KEY (cliente_id) REFERENCES cliente (id)
+  UNIQUE KEY uq_anamnese_sessao (sessao_id)
 );
 
 -- Colunas titulo..observacoes (agenda do frontend) sao ACRESCIMO ao DER: o DER define so
@@ -184,6 +181,10 @@ CREATE TABLE sessao (
   CONSTRAINT fk_sessao_projeto
     FOREIGN KEY (projeto_id) REFERENCES projeto (id)
 );
+
+ALTER TABLE anamnese
+  ADD CONSTRAINT fk_anamnese_sessao
+    FOREIGN KEY (sessao_id) REFERENCES sessao (id);
 
 CREATE TABLE agenda_sync_pendente (
   id INT NOT NULL AUTO_INCREMENT,

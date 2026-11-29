@@ -47,13 +47,6 @@ public class TatuadorService {
         return TatuadorMapper.toResponse(obterProprio(id, tatuadorId));
     }
 
-    @Transactional(readOnly = true)
-    public TatuadorResponse buscarPorEmail(String email) {
-        return repository.findByEmailIgnoreCase(email)
-                .map(TatuadorMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Tatuador", email));
-    }
-
     @Transactional
     public TatuadorResponse criar(TatuadorCreate input) {
         String email = normalizarEmail(input.email());

@@ -3,12 +3,10 @@ package com.kawz.tattoo.api.anamnese.dto;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record AnamneseInput(
-        @NotNull Integer clienteId,
         @JsonAlias("logo_url") @Size(max = 1000) String logoUrl,
         @Size(max = 150) String nome,
         @JsonAlias("data_nascimento") @JsonDeserialize(using = FlexibleLocalDateDeserializer.class) LocalDate dataNascimento,
@@ -32,34 +30,24 @@ public record AnamneseInput(
             @JsonAlias("cirurgia_recente_especifique") @Size(max = 2000) String cirurgiaRecenteEspecifique,
             Boolean alergia,
             @JsonAlias("alergia_especifique") @Size(max = 2000) String alergiaEspecifique,
-            Boolean gestante,
-            Boolean amamentando,
-            Boolean marcapasso,
+            Boolean gestante, Boolean amamentando, Boolean marcapasso,
             @JsonAlias("disturbio_circulatorio") Boolean disturbioCirculatorio,
-            Boolean cancer,
-            @JsonAlias("uso_drogas") Boolean usoDrogas,
+            Boolean cancer, @JsonAlias("uso_drogas") Boolean usoDrogas,
             @JsonAlias("alimentou_24h") Boolean alimentou24h,
-            Boolean queloide,
-            Boolean diabetes,
+            Boolean queloide, Boolean diabetes,
             @JsonAlias("diabetes_tipo") @Size(max = 60) String diabetesTipo,
             @JsonAlias("diabetes_controlada") Boolean diabetesControlada,
             Boolean convulsoes,
             @JsonAlias("convulsoes_especifique") @Size(max = 2000) String convulsoesEspecifique,
             @JsonAlias("infectocontagiosas") Boolean infectocontagiosas,
             @JsonAlias("infectocontagiosas_especifique") @Size(max = 2000) String infectocontagiosasEspecifique,
-            Boolean vitiligo,
-            Boolean hipertensao,
-            Boolean anemia,
-            Boolean cardiopatia,
-            Boolean hemofilia,
-            @JsonAlias("problema_pele") Boolean problemaPele,
-            Boolean hepatite,
-            @JsonAlias("dormiu_ultima_noite") Boolean dormiuUltimaNoite,
+            Boolean vitiligo, Boolean hipertensao, Boolean anemia, Boolean cardiopatia,
+            Boolean hemofilia, @JsonAlias("problema_pele") Boolean problemaPele,
+            Boolean hepatite, @JsonAlias("dormiu_ultima_noite") Boolean dormiuUltimaNoite,
             @JsonAlias("outro_problema") @Size(max = 2000) String outroProblema) {}
 
     public record ProcedimentoInput(
-            String local,
-            @Size(max = 4000) String observacoes,
+            String local, @Size(max = 4000) String observacoes,
             @Size(max = 150) String profissional,
             @JsonDeserialize(using = FlexibleLocalDateDeserializer.class) LocalDate data) {}
 }

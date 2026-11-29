@@ -6,8 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AnamneseRepository extends JpaRepository<Anamnese, Integer> {
-
-    List<Anamnese> findByClienteIdAndCliente_Tatuador_IdOrderByIdDesc(Integer clienteId, Integer tatuadorId);
-
-    Optional<Anamnese> findByIdAndCliente_Tatuador_Id(Integer id, Integer tatuadorId);
+    Optional<Anamnese> findBySessaoIdAndSessao_Projeto_Tatuador_Id(Integer sessaoId, Integer tatuadorId);
+    Optional<Anamnese> findByIdAndSessao_Projeto_Tatuador_Id(Integer id, Integer tatuadorId);
+    List<Anamnese> findBySessao_Projeto_IdAndSessao_Projeto_Tatuador_IdOrderBySessao_DataHorarioDesc(Integer projetoId, Integer tatuadorId);
 }

@@ -62,13 +62,6 @@ INSERT INTO cliente (
     (7203, 7001, 'Sofia Nunes (FICTICIO)', '(11) 90000-1005', '000.000.000-05', '@sofia.mock', 'Instagram', 'https://wa.me/550000000005', 'https://drive.local/mock/sofia', 'Sao Paulo/SP', 'Grande', 'Dragao oriental costas', 'CLIENTE', TIMESTAMP '2026-08-15 15:45:00', 7103),
     (7204, 7001, 'Laura Menezes (FICTICIO)', '(11) 90000-1001', '000.000.000-01', '@laura.mock', 'WhatsApp', 'https://wa.me/550000000001', 'https://drive.local/mock/laura', 'Sao Paulo/SP', 'Medio', 'Floral no antebraco', 'Interessado', TIMESTAMP '2026-10-10 14:20:00', 7104);
 
-INSERT INTO anamnese (id, cliente_id, nome, telefone, cpf, dados_saude, preparacao_tatuagem, saude_json, procedimento_json) VALUES
-    (7251, 7201, 'Caio Freitas (FICTICIO)', '(11) 90000-1002', '000.000.000-02', 'Sem restricoes', 'Hidratar 48h antes', '{"alergia":false}', '{"observacoes":"Blackwork"}'),
-    (7252, 7202, 'Marina Alves (FICTICIO)', '(11) 90000-1003', '000.000.000-03', 'Pele sensivel', 'Evitar cafeina no dia', '{"alergia":true}', '{"observacoes":"Minimalista"}'),
-    (7253, 7203, 'Sofia Nunes (FICTICIO)', '(11) 90000-1005', '000.000.000-05', 'Sem alergias', 'Dormir bem na vespera', '{"alergia":false}', '{"observacoes":"Oriental"}'),
-    (7254, 7203, 'Sofia Nunes (FICTICIO)', '(11) 90000-1005', '000.000.000-05', 'Sensibilidade leve', 'Reforcar hidratacao', '{"alergia":true}', '{"observacoes":"Sessao complementar"}'),
-    (7255, 7204, 'Laura Menezes (FICTICIO)', '(11) 90000-1001', '000.000.000-01', 'Sem restricoes', 'Levar refeicao leve', '{"alergia":false}', '{"observacoes":"Floral"}');
-
 INSERT INTO caracteristicas_projeto (
     id, ideia_expectativa, estilo_arte, localizacao_corpo,
     tamanho, dificuldade, cores, complexidade
@@ -107,6 +100,13 @@ INSERT INTO sessao (
     (7606, 7503, TIMESTAMP '2026-07-15 09:00:00', 'Estudio Jardins', 'REALIZADA', 'Sessao 1', NULL),
     (7607, 7503, TIMESTAMP '2026-08-02 09:00:00', 'Estudio Jardins', 'REALIZADA', 'Sessao 2', NULL),
     (7608, 7504, TIMESTAMP '2026-11-01 16:00:00', 'Estudio Jardins', 'REMARCADA', 'Ajuste por conflito de agenda', NULL);
+
+INSERT INTO anamnese (id, sessao_id, nome, telefone, cpf, dados_saude, preparacao_tatuagem, saude_json, procedimento_json) VALUES
+    (7251, 7601, 'Caio Freitas (FICTICIO)', '(11) 90000-1002', '000.000.000-02', 'Sem restricoes', 'Hidratar 48h antes', '{"alergia":false}', '{"observacoes":"Blackwork"}'),
+    (7252, 7604, 'Marina Alves (FICTICIO)', '(11) 90000-1003', '000.000.000-03', 'Pele sensivel', 'Evitar cafeina no dia', '{"alergia":true}', '{"observacoes":"Minimalista"}'),
+    (7253, 7606, 'Sofia Nunes (FICTICIO)', '(11) 90000-1005', '000.000.000-05', 'Sem alergias', 'Dormir bem na vespera', '{"alergia":false}', '{"observacoes":"Oriental"}'),
+    (7254, 7607, 'Sofia Nunes (FICTICIO)', '(11) 90000-1005', '000.000.000-05', 'Sensibilidade leve', 'Reforcar hidratacao', '{"alergia":true}', '{"observacoes":"Sessao complementar"}'),
+    (7255, 7608, 'Laura Menezes (FICTICIO)', '(11) 90000-1001', '000.000.000-01', 'Sem restricoes', 'Levar refeicao leve', '{"alergia":false}', '{"observacoes":"Floral"}');
 
 -- ---------------------------
 -- Orcamentos

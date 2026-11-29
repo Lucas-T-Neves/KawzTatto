@@ -1,14 +1,15 @@
 spring:
   datasource:
-    url: ${DATABASE_URL}
-    username: ${DATABASE_USERNAME}
-    password: ${DATABASE_PASSWORD}
+    url: jdbc:h2:file:./data/kawz-tattoo-prod;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
   h2:
     console:
       enabled: false
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     defer-datasource-initialization: false
   sql:
     init:
@@ -22,10 +23,6 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
-
-kawz:
-  jwt:
-    segredo: ${JWT_SECRET}
 
 server:
   forward-headers-strategy: framework

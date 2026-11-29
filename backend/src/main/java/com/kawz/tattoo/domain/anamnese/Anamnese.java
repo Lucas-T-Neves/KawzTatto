@@ -1,7 +1,7 @@
 package com.kawz.tattoo.domain.anamnese;
 
-import com.kawz.tattoo.domain.cliente.Cliente;
 import com.kawz.tattoo.domain.shared.BaseEntity;
+import com.kawz.tattoo.domain.sessao.Sessao;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,8 +16,8 @@ import java.time.Instant;
 @Table(name = "anamnese")
 public class Anamnese extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cliente_id", nullable = false)
-    private Cliente cliente;
+    @JoinColumn(name = "sessao_id", nullable = false, unique = true)
+    private Sessao sessao;
     @Column(name = "logo_url", length = 1000) private String logoUrl;
     @Column(length = 150) private String nome;
     @Column(name = "data_nascimento") private LocalDate dataNascimento;
@@ -44,18 +44,17 @@ public class Anamnese extends BaseEntity {
 
     protected Anamnese() {}
 
-    public Anamnese(Cliente cliente, String dadosSaude, String preparacaoTatuagem) {
-        this.cliente = cliente;
+    public Anamnese(Sessao sessao, String dadosSaude, String preparacaoTatuagem) {
+        this.sessao = sessao;
         this.dadosSaude = dadosSaude;
         this.preparacaoTatuagem = preparacaoTatuagem;
     }
 
-    public void preencher(Cliente cliente, String logoUrl, String nome, LocalDate dataNascimento,
+    public void preencher(String logoUrl, String nome, LocalDate dataNascimento,
                           String ocupacao, String telefone, Boolean whatsapp, String endereco,
                           String rg, String cpf, String saudeJson, LocalDate dataAssinatura,
                           String assinaturaUrl, String procedimentoJson, String dadosSaude,
                           String preparacaoTatuagem) {
-        this.cliente = cliente;
         this.logoUrl = logoUrl;
         this.nome = nome;
         this.dataNascimento = dataNascimento;
@@ -73,7 +72,7 @@ public class Anamnese extends BaseEntity {
         this.preparacaoTatuagem = preparacaoTatuagem;
     }
 
-    public Cliente getCliente() { return cliente; }
+    public Sessao getSessao() { return sessao; }
     public String getLogoUrl() { return logoUrl; }
     public String getNome() { return nome; }
     public LocalDate getDataNascimento() { return dataNascimento; }
@@ -98,10 +97,7 @@ public class Anamnese extends BaseEntity {
     public String getDadosSaude() { return dadosSaude; }
     public String getPreparacaoTatuagem() { return preparacaoTatuagem; }
 
-    public void registrarPdf(String pdfUrl, String transactionRef) {
-        this.pdfUrl = pdfUrl;
-        this.transactionRef = transactionRef;
-    }
+    public void registrarPdf(String pdfUrl, String transactionRef) { this.pdfUrl = pdfUrl; this.transactionRef = transactionRef; }
 
     public void registrarDocumentoAssinado(String url, String publicId, String nome, String mime,
                                            Long bytes, Instant enviadoEm) {

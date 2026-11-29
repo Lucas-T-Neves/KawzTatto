@@ -5,6 +5,8 @@ import java.time.Instant;
 
 public record AnamneseResponse(
         Integer id,
+        Integer sessaoId,
+        Integer projetoId,
         Integer clienteId,
         String logoUrl,
         String nome,
