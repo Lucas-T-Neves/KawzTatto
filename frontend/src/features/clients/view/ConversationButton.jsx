@@ -1,21 +1,38 @@
 import { Button } from "../../../ui/index.jsx"
 import { MessageCircle } from "lucide-react"
 import { cssClass } from "../../../styles/classes.js"
-import useConversationViewModel from "../viewmodel/useConversationViewModel.js"
+import { whatsappUrl } from "../model/whatsapp.js"
 
 export default function ConversationButton({ client, onFeedback }) {
-  const { busy, open } = useConversationViewModel(client, onFeedback)
+  const href = whatsappUrl(client?.phone)
+  const icon = <MessageCircle className={cssClass("control-icon")} />
+  if (!href) {
+    return (
+      <Button
+        size="small"
+        variant="neutral"
+        className={cssClass("client-conversation-button")}
+        title="Cadastre um telefone válido (DDD + número) para abrir a conversa"
+        iconStart={icon}
+        onClick={() => onFeedback?.("Cliente sem telefone válido para abrir o WhatsApp.")}
+      >
+        Abrir conversa
+      </Button>
+    )
+  }
   return (
     <Button
+      as="a"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       size="small"
       variant="neutral"
       className={cssClass("client-conversation-button")}
-      disabled={busy}
-      title={busy ? "Abrindo conversa..." : "Abrir conversa"}
-      iconStart={<MessageCircle className={cssClass("control-icon")} />}
-      onClick={open}
+      title="Abrir conversa no WhatsApp"
+      iconStart={icon}
     >
-      {busy ? "Abrindo..." : "Abrir conversa"}
+      Abrir conversa
     </Button>
   )
 }
