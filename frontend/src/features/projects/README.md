@@ -1,7 +1,10 @@
-# Imagens de projetos — frontend MVVM
+# Projetos e referências de imagem — frontend MVVM
 
-- **Model:** `model/ApiImageRepository.js` valida o arquivo e envia multipart para `/api/v1/projetos/{projetoId}/imagens`; o backend armazena o asset no Cloudinary.
-- **ViewModel:** `viewmodel/useProjectImageViewModel.js` controla seleção, carregamento, remoção visual, erros e descarte de respostas antigas.
-- **View:** `view/ProjectImageField.jsx` usa os controles React locais para selecionar um arquivo e exibir sua prévia.
+- **Model:** `model/ApiProjectRepository.js` integra cadastro/listagem de projetos (`/api/v1/projetos`).
+- **Model:** `model/ApiReferenceRepository.js` lista, envia (várias de uma vez), baixa e exclui referências (`/api/v1/projetos/{id}/imagens`, `/imagens/lote`, `/api/v1/imagens/{id}`).
+- **ViewModel:** `viewmodel/useProjectReferencesViewModel.js` controla listagem, upload múltiplo (relatório de enviados/falhas), download e exclusão.
+- **View:** `view/ProjectReferencesPanel.jsx` é a seção "Referências" da tela do projeto (galeria, abrir em nova aba, baixar, excluir).
 
-O upload só é habilitado depois que o projeto possui ID persistido. O frontend aceita JPG, PNG e WebP de até 10 MB. A remoção atual limpa a referência exibida no formulário; a exclusão definitiva do asset remoto deve ser acionada pelo endpoint de imagens quando esse fluxo for exposto na tela.
+Upload: validação no navegador (JPG/PNG/WebP/GIF, até 10 MB, até 10 por envio) e validação final no backend, que envia ao Cloudinary em `projects/{projectId}/references`. A API secret nunca chega ao frontend. Download passa pelo backend (`Content-Disposition: attachment`) via `apiDownload`.
+
+`ProjectSelectField` usa a API nativa Popover para manter as opções fora do recorte do modal.
