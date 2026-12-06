@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kawz.tattoo.api.anamnese.dto.AnamneseInput;
 import com.kawz.tattoo.api.anamnese.dto.AnamneseResponse;
+import com.kawz.tattoo.api.anamnese.dto.AnamneseResumoResponse;
 import com.kawz.tattoo.domain.anamnese.Anamnese;
 import com.kawz.tattoo.domain.sessao.Sessao;
 
@@ -23,6 +24,16 @@ public final class AnamneseMapper {
                 value.getDocumentoAssinadoPublicId(), value.getDocumentoAssinadoNome(),
                 value.getDocumentoAssinadoMime(), value.getDocumentoAssinadoBytes(),
                 value.getDocumentoAssinadoEm(), value.getDadosSaude(), value.getPreparacaoTatuagem());
+    }
+
+    public static AnamneseResumoResponse toResumo(Anamnese value) {
+        Sessao sessao = value.getSessao();
+        String pdf = value.getPdfUrl();
+        String titulo = "Anamnese · " + (value.getNome() == null || value.getNome().isBlank()
+                ? sessao.getProjeto().getCliente().getNome() : value.getNome());
+        return new AnamneseResumoResponse(value.getId(), sessao.getId(), sessao.getProjeto().getId(), titulo,
+                sessao.getDataHorario(), pdf == null || pdf.isBlank() ? "PENDING" : "READY", pdf,
+                value.getDocumentoAssinadoUrl(), value.getDocumentoAssinadoEm());
     }
 
     public static Anamnese toEntity(AnamneseInput input, Sessao sessao, ObjectMapper json) {

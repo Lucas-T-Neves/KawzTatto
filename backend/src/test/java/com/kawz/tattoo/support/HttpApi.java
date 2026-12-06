@@ -66,6 +66,33 @@ public final class HttpApi {
         }
     }
 
+    /** Arquivo de um upload múltiplo. */
+    public record Parte(String nome, String contentType, byte[] conteudo) {}
+
+    /** Upload multipart com o campo repetido (ex.: "arquivos"). */
+    public R uploadVarios(String path, String token, String campo, java.util.List<Parte> partes) {
+        try {
+            String boundary = "----kawz" + UUID.randomUUID();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            for (Parte parte : partes) {
+                out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + campo + "\"; filename=\""
+                        + parte.nome() + "\"\r\nContent-Type: " + parte.contentType() + "\r\n\r\n")
+                        .getBytes(StandardCharsets.UTF_8));
+                out.write(parte.conteudo());
+                out.write("\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+            out.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + path))
+                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()));
+            if (token != null) b.header("Authorization", "Bearer " + token);
+            HttpResponse<String> resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return new R(resp.statusCode(), resp.body());
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     // ---------- fixtures ----------
 
     public Auth autenticar() {
