@@ -18,7 +18,7 @@ export function prepareStudioEntry(editor, form, { find, list, hasDeposit }) {
     invalid("Informe valor total, sinal e uma quantidade inteira de sessões maior que zero.")
   if (["Projetos", "Acompanhamentos"].includes(editor) && !form.clientId)
     invalid("Selecione um cliente.")
-  if (["Financeiro", "Contratos", "Orçamentos"].includes(editor) && !form.projectId)
+  if (["Financeiro", "Orçamentos"].includes(editor) && !form.projectId)
     invalid("Selecione o projeto correspondente.")
   if (editor === "Orçamentos" && !form.date) invalid("Informe a data do orçamento.")
   if (editor === "Clientes" && form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
@@ -60,6 +60,5 @@ export function prepareStudioEntry(editor, form, { find, list, hasDeposit }) {
   if (editor === "Projetos") entry.expires = new Date(
     new Date(`${entry.created.slice(0, 10)}T12:00:00`).getTime() + 30 * 86400000,
   ).toLocaleDateString("en-CA")
-  if (editor === "Contratos") entry.status = "Aguardando assinatura"
   return entry
 }

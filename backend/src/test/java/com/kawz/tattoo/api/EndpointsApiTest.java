@@ -542,7 +542,7 @@ class EndpointsApiTest {
         when(cloudinary.enviar(any(byte[].class), anyInt())).thenReturn(
                 new CloudinaryClient.Enviada("projects/1/references/lote", "https://res.cloudinary.com/x/lote.png",
                         "png", 10L, 100, 100));
-        byte[] png = {(byte) 0x89, 'P', 'N', 'G'};
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
         R lote = api.uploadVarios("/api/v1/projetos/" + projetoId + "/imagens/lote", t, "arquivos", java.util.List.of(
                 new HttpApi.Parte("ok.png", "image/png", png),
                 new HttpApi.Parte("nota.txt", "text/plain", "oi".getBytes())));
@@ -588,7 +588,7 @@ class EndpointsApiTest {
                 new CloudinaryClient.Enviada("kawz-tattoo/projeto-1/abc", "https://res.cloudinary.com/x/abc.png",
                         "png", 1234L, 800, 600));
         R enviada = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "tattoo.png", "image/png",
-                new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
         assertThat(enviada.status()).isEqualTo(201);
         String publicId = enviada.json("$.publicId");
         String url = enviada.json("$.url");
@@ -608,6 +608,8 @@ class EndpointsApiTest {
         // arquivo que não é imagem e arquivo vazio
         assertThat(api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "a.txt", "text/plain",
                 "oi".getBytes()).status()).isEqualTo(422);
+        assertThat(api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "falso.png", "image/png",
+                "não é PNG".getBytes()).status()).isEqualTo(422);
         assertThat(api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "vazio.png", "image/png",
                 new byte[0]).status()).isEqualTo(422);
         assertThat(api.upload("/api/v1/projetos/9999999/imagens", t, "x.png", "image/png",
@@ -638,7 +640,8 @@ class EndpointsApiTest {
         int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Gabi"));
         when(cloudinary.enviar(any(byte[].class), anyInt())).thenThrow(new IntegracaoException("Cloudinary fora"));
 
-        R r = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "x.png", "image/png", new byte[]{1, 2});
+        R r = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "x.png", "image/png",
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
 
         assertThat(r.status()).isEqualTo(502);
         R lista = api.get("/api/v1/projetos/" + projetoId + "/imagens", t);

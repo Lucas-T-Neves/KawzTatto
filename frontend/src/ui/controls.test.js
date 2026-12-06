@@ -181,8 +181,7 @@ test("projects and finance screens show empty states when data is unavailable", 
     { initialEntries: ["/financeiro"] },
     createElement(Workspace, { profile, page: "Financeiro", onExit() {} }),
   )
-  assert.match(finance, /Nenhuma movimentação paga neste mês/)
-  assert.match(finance, /Nenhum pagamento pendente neste mês/)
+  assert.match(finance, /Financeiro ainda não integrado à API\. Dados indisponíveis\./)
 })
 
 test("client detail keeps all panels visible without API detail data", () => {
@@ -199,7 +198,7 @@ test("client detail keeps all panels visible without API detail data", () => {
       }),
     ),
   )
-  assert.match(html, /Dados do cliente/)
+  assert.match(html, /Dados Gerais/)
   assert.match(html, /Próximas sessões/)
   assert.match(html, /Projetos/)
   assert.match(html, /Acompanhamentos/)

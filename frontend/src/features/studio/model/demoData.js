@@ -425,41 +425,6 @@ export function createDemoData(now = new Date()) {
         notes: "Exemplo de cliente sem projeto, para testar estados vazios.",
       }),
     ],
-    Contratos: [
-      record("contrato-lua", "Contrato · Lua botânica", {
-        projectId: "demo-lua",
-        clientId: "demo-ana",
-        status: "Aguardando assinatura",
-        changes: "3",
-        delay: "15 minutos",
-        deadline: "7 dias",
-        anamnesis: "Dados fictícios; ficha ainda não preenchida.",
-        exclusive: "Arte de uso exclusivo do cliente fictício.",
-        image: "Autorização a confirmar.",
-        notes: "Documento demonstrativo, sem valor contratual.",
-      }),
-      record("contrato-mariposa", "Contrato · Mariposa blackwork", {
-        projectId: "demo-mariposa",
-        clientId: "demo-camila",
-        status: "Aguardando assinatura",
-        changes: "2",
-        delay: "15 minutos",
-        deadline: "10 dias",
-        anamnesis: "Ficha demonstrativa.",
-        exclusive: "Composição exclusiva.",
-        image: "A confirmar.",
-        notes: "Documento demonstrativo, sem valor contratual.",
-      }),
-      record("contrato-constelacao", "Contrato · Constelação", {
-        projectId: "demo-constelacao",
-        clientId: "demo-diego",
-        status: "Aguardando assinatura",
-        changes: "2",
-        delay: "15 minutos",
-        deadline: "5 dias",
-        notes: "Documento fictício para testar a consulta e impressão.",
-      }),
-    ],
   }
 }
 // The marker is saved with the dataset: reloads never duplicate or resurrect

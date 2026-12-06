@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -53,13 +54,16 @@ public class ImagemService {
         Projeto projeto = obterProjetoDoTatuador(projetoId, tatuadorId);
         if (arquivo == null || arquivo.isEmpty()) throw new BusinessException("Arquivo de imagem vazio");
         String tipo = arquivo.getContentType();
-        if (tipo == null || !tipo.startsWith("image/")) throw new BusinessException("O arquivo precisa ser uma imagem");
+        if (tipo == null || !TIPOS_PERMITIDOS.contains(tipo.toLowerCase())) {
+            throw new BusinessException("Formato não suportado (use JPG, PNG, WebP ou GIF)");
+        }
         byte[] conteudo;
         try {
             conteudo = arquivo.getBytes();
         } catch (IOException ex) {
             throw new BusinessException("Não foi possível ler o arquivo enviado");
         }
+        validarAssinatura(tipo, conteudo);
         ArmazenamentoImagensGateway.ImagemEnviada enviada = armazenamento.enviar(conteudo, projetoId);
         try {
             return ImagemMapper.toResponse(imagens.save(new Imagem(projeto, enviada.publicId(), enviada.url(),
@@ -169,5 +173,35 @@ public class ImagemService {
     private Imagem obterDoTatuador(Integer id, Integer tatuadorId) {
         return imagens.findByIdAndProjeto_Tatuador_Id(id, tatuadorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Imagem", id));
+    }
+
+    private void validarAssinatura(String tipo, byte[] conteudo) {
+        boolean valido = switch (tipo.toLowerCase()) {
+            case "image/png" -> comecaCom(conteudo, new byte[]{
+                    (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
+            case "image/jpeg" -> comecaCom(conteudo, new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
+            case "image/gif" -> comecaCom(conteudo, "GIF87a".getBytes(StandardCharsets.US_ASCII))
+                    || comecaCom(conteudo, "GIF89a".getBytes(StandardCharsets.US_ASCII));
+            case "image/webp" -> comecaCom(conteudo, "RIFF".getBytes(StandardCharsets.US_ASCII))
+                    && contemEm(conteudo, "WEBP".getBytes(StandardCharsets.US_ASCII), 8);
+            default -> false;
+        };
+        if (!valido) throw new BusinessException("O conteúdo do arquivo não corresponde ao formato informado");
+    }
+
+    private boolean comecaCom(byte[] valor, byte[] prefixo) {
+        if (valor.length < prefixo.length) return false;
+        for (int i = 0; i < prefixo.length; i++) {
+            if (valor[i] != prefixo[i]) return false;
+        }
+        return true;
+    }
+
+    private boolean contemEm(byte[] valor, byte[] trecho, int inicio) {
+        if (valor.length < inicio + trecho.length) return false;
+        for (int i = 0; i < trecho.length; i++) {
+            if (valor[inicio + i] != trecho[i]) return false;
+        }
+        return true;
     }
 }

@@ -24,7 +24,7 @@ A API possui autenticação de tatuadores e operações para:
 - preferências do cliente;
 - projetos;
 - características do projeto;
-- contratos;
+- anamneses vinculadas às sessões, com PDF e documento assinado;
 - sessões de tatuagem;
 - atividades e tarefas de agenda;
 - follow-ups;
@@ -32,7 +32,7 @@ A API possui autenticação de tatuadores e operações para:
 - imagens de referência;
 - dashboard e consultas agregadas.
 
-Projetos novos já são criados com contrato e características associadas. As respostas de projeto podem incluir dados financeiros calculados, contrato, características, sessões, follow-ups, movimentações e imagens.
+Projetos novos são criados com características associadas. As respostas de projeto podem incluir dados financeiros calculados, características, sessões, anamneses, follow-ups, movimentações e imagens.
 
 ## Agenda e atividades
 
@@ -92,7 +92,7 @@ GET    /api/v1/clientes/{clienteId}/follow-ups
 GET    /api/v1/clientes/{clienteId}/conversa
 ```
 
-### Projetos e contratos
+### Projetos, sessões e anamneses
 
 ```http
 GET    /api/v1/projetos
@@ -104,16 +104,15 @@ DELETE /api/v1/projetos/{id}
 GET    /api/v1/projetos/{projetoId}/detalhado
 GET    /api/v1/projetos/{projetoId}/caracteristicas
 PUT    /api/v1/projetos/{projetoId}/caracteristicas
-GET    /api/v1/projetos/{projetoId}/contrato
+GET    /api/v1/projetos/{projetoId}/anamneses
 GET    /api/v1/projetos/{projetoId}/sessoes
 GET    /api/v1/projetos/{projetoId}/follow-ups
 GET    /api/v1/projetos/{projetoId}/movimentacoes/{id}
-GET    /api/v1/contratos
-GET    /api/v1/contratos/{id}
-POST   /api/v1/contratos
-PUT    /api/v1/contratos/{id}
-POST   /api/v1/contratos/{id}/pdf
-PATCH  /api/v1/contratos/{id}/assinatura
+GET    /api/v1/sessoes/{sessaoId}/anamnese
+POST   /api/v1/sessoes/{sessaoId}/anamnese
+GET    /api/v1/anamneses/{id}/pdf
+PUT    /api/v1/anamneses/{id}/documento-assinado
+DELETE /api/v1/anamneses/{id}
 ```
 
 ### Agenda, sessões e follow-ups
@@ -172,7 +171,7 @@ curl -X POST \
 
 As integrações ficam atrás da API REST interna e não expõem o formato específico de cada fornecedor ao frontend.
 
-- **APITemplate.io:** gera o PDF do contrato em `POST /api/v1/contratos/{id}/pdf`, grava `pdfUrl` e `transactionRef`.
+- **APITemplate.io:** gera o PDF da anamnese quando solicitado pela API.
 - **Cloudinary:** realiza upload e remoção de imagens, retornando a URL pública para o frontend.
 - **Nylas v3:** cria, atualiza e remove eventos de calendário associados às sessões.
 
@@ -193,6 +192,22 @@ As credenciais não devem ser colocadas no repositório. Configure variáveis de
 ```bash
 export JWT_SECRET='um-segredo-local-com-no-minimo-32-caracteres'
 ```
+
+Para a apresentação local, use o perfil `local`, que utiliza H2 em memória e os
+dados fictícios versionados. O arquivo `backend/.env.example` lista todas as
+variáveis opcionais sem conter credenciais; copie-o para `.env` apenas na sua
+máquina e nunca versione o arquivo preenchido:
+
+```bash
+cd backend
+cp .env.example .env
+set -a; . ./.env; set +a
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+O perfil `prod` desta branch também usa H2, mas em arquivo (`./data/`) para uma
+apresentação que precise sobreviver ao restart. Isso é apenas uma configuração
+local de demonstração, não uma definição de produção operacional.
 
 ### Banco
 
@@ -215,7 +230,7 @@ Para MySQL, configure a URL, usuário e senha correspondentes, aplique `db/schem
 export DDL_AUTO='validate'
 ```
 
-O schema MySQL precisa ser migrado antes de executar a versão local em um banco que já possua dados. A versão atual inclui CPF, campos de contrato, vínculo de evento de calendário e dados adicionais da view de contratos.
+O schema MySQL precisa ser migrado antes de executar a versão local em um banco que já possua dados. A versão atual inclui CPF, vínculo de evento de calendário e os campos da anamnese por sessão.
 
 ### Integrações
 

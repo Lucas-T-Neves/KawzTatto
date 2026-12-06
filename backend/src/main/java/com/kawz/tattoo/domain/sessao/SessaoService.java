@@ -20,8 +20,9 @@ import java.time.LocalDateTime;
  * Sessões do tatuador autenticado. Toda consulta é filtrada pelo dono do projeto
  * e o projeto informado na criação/atualização precisa pertencer ao tatuador.
  *
- * <p>A agenda externa é acessada por {@link AgendaGateway}. Se criar/atualizar o
- * evento falhar, a transação é desfeita (502) para o banco não divergir da agenda.</p>
+ * <p>A agenda externa é acessada por {@link AgendaGateway}. A sessão é persistida
+ * localmente mesmo quando a integração está indisponível; falhas de sincronização
+ * ficam na fila de retry para processamento posterior.</p>
  */
 @Service
 public class SessaoService {
@@ -120,6 +121,11 @@ public class SessaoService {
         sessoes.delete(sessao);
         sessoes.flush();
         agenda.removerEvento(eventoId);
+    }
+
+    /** Indica se o retry da agenda pode processar a fila externa. */
+    public boolean agendaAtiva() {
+        return agenda.ativo();
     }
 
     /** Cria ou atualiza o evento da sessão no calendário. Não faz nada se a integração estiver desligada. */

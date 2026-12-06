@@ -6,7 +6,6 @@ import useApiAgendaViewModel from "./features/agenda/viewmodel/useApiAgendaViewM
 import useApiBudgetsViewModel from "./features/budgets/viewmodel/useApiBudgetsViewModel.js"
 import useApiFinanceViewModel from "./features/finance/viewmodel/useApiFinanceViewModel.js"
 import useApiFollowUpsViewModel from "./features/followups/viewmodel/useApiFollowUpsViewModel.js"
-import useApiContractsViewModel from "./features/contracts/viewmodel/useApiContractsViewModel.js"
 import { cssClass } from "./styles/classes.js"
 import { statusTone } from "./styles/status.js"
 import { useEffect, useState } from "react"
@@ -215,17 +214,6 @@ const fields = {
     ["status", "Status", ["Pago", "Pendente", "Cancelado"]],
     ["notes", "Observações", "textarea"],
   ],
-  Contratos: [
-    ["name", "Identificação do documento"],
-    ["projectId", "Projeto", "Projetos"],
-    ["changes", "Alterações da arte sem custo", "number"],
-    ["delay", "Tolerância de atraso"],
-    ["deadline", "Prazo de desenvolvimento"],
-    ["anamnesis", "Anamnese", "textarea"],
-    ["exclusive", "Exclusividade", "textarea"],
-    ["image", "Uso de imagem", "textarea"],
-    ["notes", "Condições adicionais", "textarea"],
-  ],
 }
 function Panel({ title, action, children, className = "" }) {
   return (
@@ -252,9 +240,6 @@ export function Workspace({ onExit, profile, page }) {
   const apiBudgets = useApiBudgetsViewModel(profile.token, true, "")
   const apiFinance = useApiFinanceViewModel(profile.token, true)
   const apiFollowUps = useApiFollowUpsViewModel(profile.token, true)
-  const contractProject = apiProjectPage ? selected : ""
-  const contractClient = apiProjectPage ? apiProjects.project?.clientId : ""
-  const apiContracts = useApiContractsViewModel(profile.token, contractProject, contractClient, apiProjectPage)
   const apiCollectionPage = apiClientPage || apiProjectPage
   const activeApiViewModel = apiClientPage
     ? apiClients
@@ -289,7 +274,6 @@ export function Workspace({ onExit, profile, page }) {
     if (key === "Orçamentos") return apiBudgets.budgets
     if (key === "Financeiro") return apiFinance.entries
     if (key === "Acompanhamentos") return apiFollowUps.entries
-    if (key === "Contratos") return apiContracts.entries
     return []
   }
   const find = (key, id) => list(key).find((item) => item.id === id)
@@ -305,7 +289,7 @@ export function Workspace({ onExit, profile, page }) {
       setNotice("Configure VITE_API_BASE_URL para cadastrar na agenda.")
       return
     }
-    if (!["Clientes", "Projetos", "Agenda", "Orçamentos", "Financeiro", "Acompanhamentos", "Contratos"].includes(key)) return
+    if (!["Clientes", "Projetos", "Agenda", "Orçamentos", "Financeiro", "Acompanhamentos"].includes(key)) return
     setEditor(key)
     setError("")
     setFieldErrors({})
@@ -350,7 +334,7 @@ export function Workspace({ onExit, profile, page }) {
   const status = (item) => item.status || ""
   const sessionStatus = status
   const save = async () => {
-    if (!["Clientes", "Projetos", "Agenda", "Orçamentos", "Financeiro", "Acompanhamentos", "Contratos"].includes(editor)) return
+    if (!["Clientes", "Projetos", "Agenda", "Orçamentos", "Financeiro", "Acompanhamentos"].includes(editor)) return
     const validationErrors = validateForm(editor, form)
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length) {
@@ -387,10 +371,6 @@ export function Workspace({ onExit, profile, page }) {
         await apiFollowUps.save(form)
         setEditor("")
         setNotice("Acompanhamento salvo na API.")
-      } else if (editor === "Contratos") {
-        await apiContracts.save(form)
-        setEditor("")
-        setNotice("Contrato salvo na API.")
       }
     } catch (failure) {
       setError(failure.message)
@@ -431,8 +411,7 @@ export function Workspace({ onExit, profile, page }) {
     (editor === "Agenda" && apiAgenda.saving) ||
     (editor === "Orçamentos" && apiBudgets.saving) ||
     (editor === "Financeiro" && apiFinance.saving) ||
-    (editor === "Acompanhamentos" && apiFollowUps.saving) ||
-    (editor === "Contratos" && apiContracts.saving)
+    (editor === "Acompanhamentos" && apiFollowUps.saving)
   const advanceStep = () => {
     if (!activeStep) return
     const errors = validateFormStep(editor, form, activeStep.id)
@@ -1396,29 +1375,6 @@ export function Workspace({ onExit, profile, page }) {
                     "Financeiro",
                   )}
                 </Panel>
-                {page === "Projetos" && (
-                  <Panel
-                    className={cssClass("project-contracts")}
-                    title="Contratos"
-                    action={
-                      <IconButton
-                        className={cssClass("client-icon-button")}
-                        variant="neutral"
-                        aria-label="Gerar contrato"
-                        title="Gerar contrato"
-                        icon={<Plus className={cssClass("control-icon")} />}
-                        onClick={() =>
-                          open("Contratos", undefined, {
-                            ...defaults,
-                            name: `Contrato · ${effectiveContext.name}`,
-                          })
-                        }
-                      />
-                    }
-                  >
-                    {rows(related("Contratos", effectiveContext), "Contratos")}
-                  </Panel>
-                )}
                 {page === "Projetos" && apiProjectPage && (
                   <>
                     <ProjectAnamnesesPanel
@@ -1761,8 +1717,6 @@ export function Workspace({ onExit, profile, page }) {
                       ? apiFinance.error
                       : editor === "Acompanhamentos"
                         ? apiFollowUps.error
-                        : editor === "Contratos"
-                          ? apiContracts.error
                           : ""
           return error || editorError
             ? (
@@ -1846,11 +1800,6 @@ export function Workspace({ onExit, profile, page }) {
                     Dar baixa
                   </Button>
                 )}
-              {detail.collection === "Contratos" && (
-                <Button onClick={() => window.print()}>
-                  Imprimir / salvar PDF
-                </Button>
-              )}
             </>
           )
         }
@@ -1858,28 +1807,8 @@ export function Workspace({ onExit, profile, page }) {
         {detail && (
           <div
             className={cssClass(
-              detail.collection === "Contratos" ? "contract-document" : "",
             )}
           >
-            {detail.collection === "Contratos" && (
-              <>
-                <p>MINUTA · {detail.id}</p>
-                <p>
-                  Cliente: {find("Clientes", detail.clientId)?.name} · Projeto:{" "}
-                  {find("Projetos", detail.projectId)?.name}
-                </p>
-                <p>
-                  Valor:{" "}
-                  {money(number(find("Projetos", detail.projectId)?.total))} ·
-                  Sinal:{" "}
-                  {money(number(find("Projetos", detail.projectId)?.deposit))}
-                </p>
-                <p>
-                  Documento sem assinatura digital. Revise as condições antes da
-                  formalização.
-                </p>
-              </>
-            )}
             <dl className={cssClass("detail-grid")}>
               {(fields[detail.collection] || [])
                 .filter(([key]) => detail[key] !== undefined && detail[key] !== "")

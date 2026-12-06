@@ -14,7 +14,6 @@ test("fixtures cover all application collections with unique IDs", () => {
       "Orçamentos",
       "Financeiro",
       "Acompanhamentos",
-      "Contratos",
     ].sort(),
   )
   const entries = Object.values(data).flat()

@@ -3,7 +3,7 @@
 ## Camadas
 
 - **Model:** `Studio.js` documenta os registros e o contrato `StudioRepository` com JSDoc; `studioEntry.js` mantém validações e `studioDashboard.js` calcula status e avisos demonstrativos.
-- **Dados mockados:** `demoData.js` produz clientes, projetos, sessões, atividades, orçamentos, movimentações, acompanhamentos e contratos relacionados.
+- **Dados mockados:** `demoData.js` produz clientes, projetos, sessões, atividades, orçamentos, movimentações, acompanhamentos.
 - **Repository:** `LocalStudioRepository.js` lê e salva no `kawz-data` já usado pelo aplicativo; mantém a normalização das sessões antigas.
 - **ViewModel:** `useStudioViewModel.js` controla o estado, a gravação, os indicadores e os erros de persistência.
 - **View:** `App.jsx` consome o ViewModel, sem inicializar a base nem acessar o armazenamento desses registros diretamente.
