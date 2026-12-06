@@ -1,0 +1,35 @@
+# Configuração autocontida da suíte backend.
+# Este arquivo não contém credenciais reais e não deve ser usado fora de testes.
+spring:
+  datasource:
+    url: jdbc:h2:mem:kawz-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: never
+  h2:
+    console:
+      enabled: false
+
+kawz:
+  jwt:
+    # Chave determinística exclusiva da suíte; não é uma credencial de ambiente.
+    segredo: kawz-test-only-secret-do-not-use-outside-tests-32
+    validade-minutos: 60
+  integracoes:
+    apitemplate:
+      api-key:
+      template-id:
+    cloudinary:
+      cloud-name:
+      api-key:
+      api-secret:
+    nylas:
+      api-key:
+      grant-id:
+      calendar-id: primary

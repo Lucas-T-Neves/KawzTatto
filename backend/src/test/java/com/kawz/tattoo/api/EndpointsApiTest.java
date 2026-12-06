@@ -312,7 +312,7 @@ class EndpointsApiTest {
         R status = api.patch("/api/v1/projetos/" + id + "/status", "{\"status\":\"EM_ANDAMENTO\"}", t);
         assertThat(status.status()).isEqualTo(200);
         String novoStatus = status.json("$.statusProjeto");
-        assertThat(novoStatus).isEqualTo("EM_ANDAMENTO");
+        assertThat(novoStatus).isEqualTo("Em andamento");
 
         // características (1:1, criada junto do projeto)
         assertThat(api.get("/api/v1/projetos/" + id + "/caracteristicas", t).status()).isEqualTo(200);
@@ -417,7 +417,7 @@ class EndpointsApiTest {
         R remarcada = api.patch("/api/v1/sessoes/" + id + "/remarcar", "{\"dataHorario\":\"2030-01-20T10:00:00\"}", t);
         assertThat(remarcada.status()).isEqualTo(200);
         String statusSessao = remarcada.json("$.statusSessao");
-        assertThat(statusSessao).isEqualTo("REMARCADA");
+        assertThat(statusSessao).isEqualTo("Remarcada");
         assertThat(nylas.ultima().method()).isEqualTo("PUT");
         assertThat(nylas.ultima().uri()).isEqualTo("/v3/grants/grant-1/events/evt-1?calendar_id=primary");
 

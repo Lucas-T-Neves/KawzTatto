@@ -2,6 +2,7 @@ package com.kawz.tattoo.api.atividade;
 
 import com.kawz.tattoo.api.atividade.dto.AtividadeInput;
 import com.kawz.tattoo.api.atividade.dto.AtividadeResponse;
+import com.kawz.tattoo.api.web.ApiLabels;
 import com.kawz.tattoo.domain.atividade.Atividade;
 import com.kawz.tattoo.domain.tatuador.Tatuador;
 
@@ -15,7 +16,7 @@ public final class AtividadeMapper {
                                              atividade.getProjetoId(),
                                              atividade.getClienteId(),
                                              atividade.getDescricao(),
-                                                  atividade.getTipo(),
+                                                  ApiLabels.atividadeTipo(atividade.getTipo()),
                                                 atividade.getStatus(),
                                                 atividade.getTitulo(),
                                                   atividade.getData(),

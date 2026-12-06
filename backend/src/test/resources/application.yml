@@ -1,0 +1,4 @@
+# Os testes sempre rodam no perfil "test" (nunca herdam o perfil local com mocks).
+spring:
+  profiles:
+    active: test

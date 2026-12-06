@@ -1,6 +1,7 @@
 package com.kawz.tattoo.api.projeto;
 
 import com.kawz.tattoo.api.projeto.dto.ProjetoResponse;
+import com.kawz.tattoo.api.web.ApiLabels;
 import com.kawz.tattoo.domain.imagem.Imagem;
 import com.kawz.tattoo.domain.projeto.Projeto;
 
@@ -13,7 +14,7 @@ public final class ProjetoMapper {
         var caracteristicas = value.getCaracteristicas();
         return new ProjetoResponse(value.getId(), value.getTatuador().getId(), value.getCliente().getId(),
                 value.getNome(), value.getDescricao(), value.getLinkPasta(),
-                value.getStatusProjeto(), value.getValorTotal(), value.getValorSinal(),
+                ApiLabels.projetoStatus(value.getStatusProjeto()), value.getValorTotal(), value.getValorSinal(),
                 value.calcularSaldo(recebido), recebido, sinalPago, value.getQuantidadeSessoes(),
                 value.getDataValidade(), value.getLembretePre(), value.getLembretePost(),
                 caracteristicas.getIdeiaExpectativa(), caracteristicas.getEstiloArte(),
