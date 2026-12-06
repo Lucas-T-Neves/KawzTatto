@@ -9,7 +9,7 @@ import useApiFollowUpsViewModel from "./features/followups/viewmodel/useApiFollo
 import useApiContractsViewModel from "./features/contracts/viewmodel/useApiContractsViewModel.js"
 import { cssClass } from "./styles/classes.js"
 import { statusTone } from "./styles/status.js"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom"
 import {
   Button,
@@ -38,6 +38,7 @@ import {
   Filter,
   Home,
   Folder,
+  FolderOpen,
   Trash2,
   X,
 } from "lucide-react"
@@ -300,6 +301,29 @@ export function Workspace({ onExit, profile, page }) {
   const [error, setError] = useState("")
   const [notice, setNotice] = useState(routeLocation.state?.notice || "")
   const [detail, setDetail] = useState(null)
+  const [projectReferencePreviews, setProjectReferencePreviews] = useState({})
+  const [projectReferenceLightbox, setProjectReferenceLightbox] = useState("")
+  const projectReferencePreviewsRef = useRef({})
+  const projectReferenceInputRef = useRef(null)
+  useEffect(() => {
+    projectReferencePreviewsRef.current = projectReferencePreviews
+  }, [projectReferencePreviews])
+  useEffect(
+    () => () => {
+      Object.values(projectReferencePreviewsRef.current).forEach((url) => {
+        if (url) URL.revokeObjectURL(url)
+      })
+    },
+    [],
+  )
+  useEffect(() => {
+    if (!projectReferenceLightbox) return
+    const handleEsc = (event) => {
+      if (event.key === "Escape") setProjectReferenceLightbox("")
+    }
+    window.addEventListener("keydown", handleEsc)
+    return () => window.removeEventListener("keydown", handleEsc)
+  }, [projectReferenceLightbox])
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(""), 5000)
@@ -484,6 +508,10 @@ export function Workspace({ onExit, profile, page }) {
       ? context ?? (selected ? { id: selected, name: "Cliente" } : null)
       : null
   const effectiveContext = page === "Clientes" ? clientContext : context
+  const activeProjectId = page === "Projetos" ? effectiveContext?.id || "" : ""
+  const activeProjectReferenceUrl = activeProjectId
+    ? projectReferencePreviews[activeProjectId] || ""
+    : ""
   const budgets = list("Orçamentos").filter((item) => !context || item.projectId === context.id)
   const defaults = context
     ? page === "Clientes"
@@ -534,17 +562,35 @@ export function Workspace({ onExit, profile, page }) {
     if (value.includes(".") || value.includes("/")) return `https://${value}`
     return ""
   }
-  const showLink = (url, label = "Abrir link", className) => {
-    const href = normalizeUrl(url)
-    return href ? (
-      <Button
-        variant="neutral"
-        className={cssClass(className)}
-        onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
-      >
-        {label}
-      </Button>
-    ) : null
+  const triggerProjectReferencePicker = () => {
+    projectReferenceInputRef.current?.click()
+  }
+  const clearProjectReference = (projectId) => {
+    if (!projectId) return
+    setProjectReferencePreviews((previous) => {
+      const next = { ...previous }
+      const currentUrl = next[projectId]
+      if (currentUrl) URL.revokeObjectURL(currentUrl)
+      delete next[projectId]
+      return next
+    })
+    if (projectReferenceLightbox) setProjectReferenceLightbox("")
+  }
+  const handleProjectReferenceChange = (event) => {
+    const [file] = Array.from(event.target.files || [])
+    if (!file || !activeProjectId) {
+      event.target.value = ""
+      return
+    }
+    const nextUrl = URL.createObjectURL(file)
+    setProjectReferencePreviews((previous) => {
+      const next = { ...previous }
+      const currentUrl = next[activeProjectId]
+      if (currentUrl) URL.revokeObjectURL(currentUrl)
+      next[activeProjectId] = nextUrl
+      return next
+    })
+    event.target.value = ""
   }
   const homeRows = (entries, emptyMessage) =>
     entries.length ? (
@@ -1095,7 +1141,7 @@ export function Workspace({ onExit, profile, page }) {
                   className={cssClass(
                     page === "Clientes"
                       ? "client-information client-info-card"
-                      : "project-information",
+                      : "project-information project-info-card",
                   )}
                   title={"Dados Gerais"}
                   action={
@@ -1159,7 +1205,7 @@ export function Workspace({ onExit, profile, page }) {
                         />
                       </div>
                     ) : (
-                      <div className={cssClass("action-row detail-tabs")}>
+                      <div className={cssClass("action-row detail-tabs project-card-actions")}>
                         {["Dados", "Características", "Acompanhamento"].map(
                           (label) => (
                             <Button
@@ -1226,21 +1272,22 @@ export function Workspace({ onExit, profile, page }) {
                     )
                   }
                 >
-                  <dl
-                    className={cssClass(
-                      `detail-grid ${
-                        page === "Clientes" && tab === "Dados"
-                          ? "client-dados-grid"
-                          : page === "Clientes" && tab === "Preferências"
-                            ? "client-preferences-grid"
-                          : ""
-                      }`,
-                    )}
-                  >
-                    {(() => {
-                      const filteredFields = fields[page].filter(([key]) =>
-                        page === "Clientes"
-                          ? (tab === "Preferências"
+                  {page === "Clientes" ? (
+                    <>
+                      <dl
+                        className={cssClass(
+                          `detail-grid ${
+                            tab === "Dados"
+                              ? "client-dados-grid"
+                              : tab === "Preferências"
+                                ? "client-preferences-grid"
+                              : ""
+                          }`,
+                        )}
+                      >
+                        {(() => {
+                          const filteredFields = fields[page].filter(([key]) =>
+                            (tab === "Preferências"
                               ? ["music", "food", "style", "habits", "notes"]
                               : [
                                   "name",
@@ -1249,131 +1296,267 @@ export function Workspace({ onExit, profile, page }) {
                                   "channel",
                                   "status",
                                 ]
-                            ).includes(key)
-                          : tab === "Dados"
-                            ? ["name", "status", "clientId"].includes(
-                                key,
-                              )
-                            : tab === "Características"
-                              ? [
-                                  "description",
-                                  "style",
-                                  "size",
-                                  "body",
-                                  "complexity",
-                                  "colors",
-                                ].includes(key)
-                              : ["pre", "post"].includes(key),
-                      )
-                      const orderedFields =
-                        page === "Clientes" && tab === "Preferências"
-                          ? filteredFields.sort(
-                              ([a], [b]) =>
-                                [
-                                  "music",
-                                  "food",
-                                  "style",
-                                  "habits",
-                                  "notes",
-                                ].indexOf(a) -
-                                [
-                                  "music",
-                                  "food",
-                                  "style",
-                                  "habits",
-                                  "notes",
-                                ].indexOf(b),
+                            ).includes(key),
+                          )
+                          const orderedFields =
+                            tab === "Preferências"
+                              ? filteredFields.sort(
+                                  ([a], [b]) =>
+                                    [
+                                      "music",
+                                      "food",
+                                      "style",
+                                      "habits",
+                                      "notes",
+                                    ].indexOf(a) -
+                                    [
+                                      "music",
+                                      "food",
+                                      "style",
+                                      "habits",
+                                      "notes",
+                                    ].indexOf(b),
+                                )
+                              : filteredFields
+                          return orderedFields.map(([key, label]) => (
+                            <div key={key}>
+                              <dt>{label}</dt>
+                              <dd>
+                                {key === "status"
+                                  ? statusLabel(status(effectiveContext))
+                                  : effectiveContext[key] || "Não informado"}
+                              </dd>
+                            </div>
+                          ))
+                        })()}
+                      </dl>
+                      {tab === "Dados" && (
+                        <div className={cssClass("action-row client-actions-row")}>
+                          {(() => {
+                            const folderValue =
+                              effectiveContext.folder || effectiveContext.linkPasta || ""
+                            const folderHref = normalizeUrl(folderValue)
+                            return (
+                              <>
+                                {folderHref ? (
+                                  <Button
+                                    as="a"
+                                    href={folderHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    size="small"
+                                    variant="neutral"
+                                    className={cssClass("client-conversation-button")}
+                                    iconStart={
+                                      <FolderOpen className={cssClass("control-icon")} />
+                                    }
+                                  >
+                                    Abrir pasta de referências
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="small"
+                                    variant="neutral"
+                                    className={cssClass("client-conversation-button")}
+                                    iconStart={
+                                      <FolderOpen className={cssClass("control-icon")} />
+                                    }
+                                    onClick={() => {
+                                      setNotice(
+                                        "Cliente sem pasta de referências cadastrada.",
+                                      )
+                                    }}
+                                  >
+                                    Abrir pasta de referências
+                                  </Button>
+                                )}
+                                <ConversationButton
+                                  client={effectiveContext}
+                                  onFeedback={setNotice}
+                                />
+                              </>
                             )
-                          : filteredFields
-                      return orderedFields.map(([key, label]) => (
-                        <div key={key}>
-                          <dt>{label}</dt>
-                          <dd>
-                            {key === "clientId" ? (
-                              find("Clientes", effectiveContext.clientId)?.name
-                            ) : key === "status" ? (
-                              page === "Projetos"
-                                ? projectStatusLabel(status(effectiveContext))
-                                : statusLabel(status(effectiveContext))
-                            ) : (
-                              effectiveContext[key] || "Não informado"
-                            )}
-                          </dd>
+                          })()}
                         </div>
-                      ))
-                    })()}
-                  </dl>
-                  {page === "Clientes" && tab === "Dados" && (
-                    <div className={cssClass("action-row client-actions-row")}> 
-                      {(() => {
-                        const folderValue =
-                          effectiveContext.folder || effectiveContext.linkPasta || ""
-                        const folderHref = normalizeUrl(folderValue)
-                        return (
-                          <>
-                            {folderHref ? (
-                              <Button
-                                as="a"
-                                href={folderHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                size="small"
-                                variant="neutral"
-                                className={cssClass("client-conversation-button")}
-                                iconStart={
-                                  <Folder className={cssClass("control-icon")} />
-                                }
-                              >
-                                Abrir pasta de referências
-                              </Button>
-                            ) : (
-                              <Button
-                                size="small"
-                                variant="neutral"
-                                className={cssClass("client-conversation-button")}
-                                iconStart={
-                                  <Folder className={cssClass("control-icon")} />
-                                }
-                                onClick={() => {
-                                  setNotice(
-                                    "Cliente sem pasta de referências cadastrada.",
-                                  )
-                                }}
-                              >
-                                Abrir pasta de referências
-                              </Button>
-                            )}
-                            <ConversationButton
-                              client={effectiveContext}
-                              onFeedback={setNotice}
-                            />
-                          </>
-                        )
-                      })()}
-                    </div>
-                  )}
-                  {page === "Projetos" && tab === "Dados" && (
-                    <div className={cssClass("action-row")}>
-                      {showLink(
-                        effectiveContext.folder,
-                        "Abrir pasta do projeto",
-                        "client-info-link",
                       )}
+                    </>
+                  ) : (
+                    <div
+                      className={cssClass(
+                        "grid grid-cols-1 md:grid-cols-[188px_1fr] gap-3 sm:gap-6 items-stretch min-h-0",
+                      )}
+                    >
+                      <div className={cssClass("order-2 md:order-1 min-h-0 w-full rounded-xl border border-[#F0DCC9]/20 bg-[#1F1E1B]/80 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.25)] md:max-w-none md:mx-0 md:pb-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none") }>
+                        <input
+                          ref={projectReferenceInputRef}
+                          type="file"
+                          accept="image/*"
+                          className={cssClass("hidden")}
+                          onChange={handleProjectReferenceChange}
+                        />
+                        <div
+                          className={cssClass(
+                            "relative w-full max-w-[220px] mx-auto aspect-[4/5] rounded-xl overflow-hidden group md:max-w-none md:mx-0 md:aspect-auto md:h-[clamp(280px,42vh,390px)] md:max-h-none",
+                          )}
+                        >
+                          {activeProjectReferenceUrl ? (
+                            <>
+                              <img
+                                src={activeProjectReferenceUrl}
+                                alt={`Referência de ${effectiveContext.name}`}
+                                className={cssClass("w-full h-full object-contain bg-[#262522] cursor-zoom-in")}
+                                onClick={() =>
+                                  setProjectReferenceLightbox(activeProjectReferenceUrl)
+                                }
+                              />
+                              <button
+                                type="button"
+                                className={cssClass(
+                                  "hidden sm:block absolute top-2.5 right-2.5 p-2 rounded-full bg-[#262522]/75 backdrop-blur-md text-[#F0DCC9] hover:bg-[#262522] transition",
+                                )}
+                                onClick={() =>
+                                  setProjectReferenceLightbox(activeProjectReferenceUrl)
+                                }
+                                aria-label="Ampliar imagem"
+                              >
+                                <Search className={cssClass("h-4 w-4") } />
+                              </button>
+                              <div
+                                className={cssClass(
+                                  "hidden sm:flex absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent justify-center gap-2 opacity-0 group-hover:opacity-100 transition",
+                                )}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={triggerProjectReferencePicker}
+                                  className={cssClass(
+                                    "rounded-lg px-3 py-1.5 text-xs font-semibold text-[#F0DCC9] bg-[#262522]/80 hover:bg-[#262522] transition",
+                                  )}
+                                >
+                                  Trocar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => clearProjectReference(activeProjectId)}
+                                  className={cssClass(
+                                    "rounded-lg px-3 py-1.5 text-xs font-semibold text-[#F0DCC9] bg-[#8C2020]/80 hover:bg-[#8C2020] transition",
+                                  )}
+                                >
+                                  Remover
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={triggerProjectReferencePicker}
+                              className={cssClass(
+                                "w-full h-full flex flex-col items-center justify-center gap-2 border border-dashed border-[#F0DCC9]/25 bg-white/[0.03] hover:bg-white/[0.06] transition cursor-pointer text-[#F0DCC9]/70",
+                              )}
+                            >
+                              <Plus className={cssClass("h-6 w-6") } />
+                              <span className={cssClass("text-sm font-semibold") }>
+                                Adicionar referência
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className={cssClass("order-1 md:order-2 flex flex-col gap-4 min-h-0 min-w-0 rounded-xl border border-[#F0DCC9]/20 bg-[#1F1E1B]/80 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.25)] md:border-0 md:bg-transparent md:p-0 md:shadow-none") }>
+                        <dl
+                          className={cssClass(
+                            tab === "Dados"
+                              ? "m-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4"
+                              : tab === "Características"
+                                ? "m-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4"
+                                : "m-0 grid grid-cols-1 gap-4",
+                          )}
+                        >
+                          {(() => {
+                            const projectFieldKeys =
+                              tab === "Dados"
+                                ? ["name", "status", "clientId"]
+                                : tab === "Características"
+                                  ? [
+                                      "style",
+                                      "size",
+                                      "body",
+                                      "complexity",
+                                      "colors",
+                                      "description",
+                                    ]
+                                  : ["pre", "post"]
+                            return fields.Projetos
+                              .filter(([key]) => projectFieldKeys.includes(key))
+                              .sort(
+                                ([a], [b]) =>
+                                  projectFieldKeys.indexOf(a) -
+                                  projectFieldKeys.indexOf(b),
+                              )
+                              .map(([key, label]) => (
+                                <div
+                                  key={key}
+                                  className={cssClass(
+                                    tab === "Características" &&
+                                      key === "description"
+                                      ? "sm:col-span-2"
+                                      : "",
+                                  )}
+                                >
+                                  <dt className={cssClass("text-xs text-[#F0DCC9]/70 mb-1") }>
+                                    {label}
+                                  </dt>
+                                  <dd className={cssClass("text-sm font-semibold text-[#F0DCC9]") }>
+                                    {key === "clientId"
+                                      ? find("Clientes", effectiveContext.clientId)
+                                          ?.name || "Não informado"
+                                      : key === "status"
+                                        ? projectStatusLabel(status(effectiveContext))
+                                        : effectiveContext[key] || "Não informado"}
+                                  </dd>
+                                </div>
+                              ))
+                          })()}
+                        </dl>
+                        {tab === "Dados" && (
+                          <div className={cssClass("self-stretch sm:self-start") }>
+                            {(() => {
+                              const folderHref = normalizeUrl(effectiveContext.folder)
+                              return folderHref ? (
+                                <Button
+                                  as="a"
+                                  href={folderHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  size="small"
+                                  variant="neutral"
+                                  className={cssClass("project-folder-button w-full justify-center sm:w-auto")}
+                                  iconStart={
+                                    <FolderOpen className={cssClass("control-icon")} />
+                                  }
+                                >
+                                  Abrir pasta do projeto
+                                </Button>
+                              ) : (
+                                <Button
+                                  size="small"
+                                  variant="neutral"
+                                  className={cssClass("project-folder-button w-full justify-center sm:w-auto")}
+                                  iconStart={
+                                    <FolderOpen className={cssClass("control-icon")} />
+                                  }
+                                  onClick={() => {
+                                    setNotice("Projeto sem pasta cadastrada.")
+                                  }}
+                                >
+                                  Abrir pasta do projeto
+                                </Button>
+                              )
+                            })()}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  {page === "Projetos" && effectiveContext.reference && (
-                    <figure className={cssClass("project-reference")}>
-                      <img
-                        src={effectiveContext.reference}
-                        alt={
-                          effectiveContext.referenceName ||
-                          `Referência de ${effectiveContext.name}`
-                        }
-                      />
-                      <figcaption>
-                        {effectiveContext.referenceName || "Imagem de referência"}
-                      </figcaption>
-                    </figure>
                   )}
                 </Panel>
                 <Panel
@@ -1739,6 +1922,34 @@ export function Workspace({ onExit, profile, page }) {
           )}
         </main>
       </div>
+      {projectReferenceLightbox && (
+        <div
+          className={cssClass(
+            "fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4",
+          )}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Imagem de referência ampliada"
+          onClick={() => setProjectReferenceLightbox("")}
+        >
+          <button
+            type="button"
+            className={cssClass(
+              "absolute top-4 right-4 p-2 rounded-full bg-[#262522]/80 text-[#F0DCC9] hover:bg-[#262522] transition",
+            )}
+            onClick={() => setProjectReferenceLightbox("")}
+            aria-label="Fechar imagem ampliada"
+          >
+            <X className={cssClass("h-5 w-5") } />
+          </button>
+          <img
+            src={projectReferenceLightbox}
+            alt="Referência ampliada"
+            className={cssClass("max-h-[85vh] max-w-[90vw] rounded-xl object-contain")}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      )}
       <Modal
         className={cssClass("floating-glass")}
         isOpen={!!editor}
