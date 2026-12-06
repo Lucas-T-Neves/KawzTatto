@@ -38,7 +38,7 @@ class CloudinaryExternalTest {
         CloudinaryClient.Enviada raw = null;
         try {
             image = client.enviar(onePixelPng(), projectId);
-            assertThat(image.publicId()).contains("/projetos/");
+            assertThat(image.publicId()).startsWith("projects/" + projectId + "/references/");
             assertThat(image.url()).startsWith("https://");
             assertThat(image.bytes()).isPositive();
             assertThat(image.largura()).isEqualTo(1);

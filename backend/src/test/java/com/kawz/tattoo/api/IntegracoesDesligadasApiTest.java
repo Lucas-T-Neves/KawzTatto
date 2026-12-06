@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.Base64;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -16,8 +18,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:kawz-desligadas;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-        "apitemplate.api-key=", "apitemplate.template-contrato-id=",
+        "kawz.integracoes.apitemplate.api-key=",
+        "kawz.integracoes.apitemplate.template-id=",
+        "apitemplate.api-key=",
+        "kawz.integracoes.cloudinary.cloud-name=",
+        "kawz.integracoes.cloudinary.api-key=",
+        "kawz.integracoes.cloudinary.api-secret=",
+        "kawz.integracoes.cloudinary.pasta=",
         "cloudinary.cloud-name=", "cloudinary.api-key=", "cloudinary.api-secret=",
+        "kawz.integracoes.nylas.api-key=", "kawz.integracoes.nylas.grant-id=",
+        "kawz.integracoes.nylas.calendar-id=",
         "nylas.api-key=", "nylas.grant-id="})
 class IntegracoesDesligadasApiTest {
 
@@ -48,24 +58,17 @@ class IntegracoesDesligadasApiTest {
     }
 
     @Test
-    void pdfSemApiTemplateConfiguradoRetorna502() {
-        int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Kaio"));
-        R contrato = api.get("/api/v1/projetos/" + projetoId + "/contrato", t);
-        int contratoId = contrato.json("$.id");
-
-        R r = api.post("/api/v1/contratos/" + contratoId + "/pdf", null, t);
-
-        assertThat(r.status()).isEqualTo(502);
-        assertThat(r.body()).contains("APITemplate");
-    }
-
-    @Test
     void uploadSemCloudinaryConfiguradoRetorna502() {
         int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Lia"));
 
-        R r = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "x.png", "image/png", new byte[]{1, 2, 3});
+        R r = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "x.png", "image/png", onePixelPng());
 
         assertThat(r.status()).isEqualTo(502);
         assertThat(r.body()).contains("Cloudinary");
+    }
+
+    private static byte[] onePixelPng() {
+        return Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
     }
 }

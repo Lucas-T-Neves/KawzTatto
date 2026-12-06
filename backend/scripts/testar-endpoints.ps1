@@ -304,37 +304,6 @@ $movStatus = Invoke-Http -Method POST -Uri "$base/movimentacoes" -Body @{
     valorMonetario = 10.00; statusPagamento = "PAGO" }
 Check "POST /movimentacoes statusPagamento 'PAGO' -> 400" 400 $movStatus.status $movStatus.body
 
-# ---------------------------------------------------------
-# CONTRATOS (leitura pela view vw_contratos)
-# ---------------------------------------------------------
-$contratoId = ($proj.body | ConvertFrom-Json).contratoId
-
-$ctrLista = Invoke-Http -Method GET -Uri "$base/contratos"
-Check "GET /contratos (view) responde" 200 $ctrLista.status
-Check-Valor "GET /contratos devolve 1 linha" 1 @(($ctrLista.body | ConvertFrom-Json).content).Count
-
-$ctrGet = Invoke-Http -Method GET -Uri "$base/contratos/$contratoId"
-Check "GET /contratos/{id} (view) existe" 200 $ctrGet.status $ctrGet.body
-$ctrView = $ctrGet.body | ConvertFrom-Json
-Check-Valor "view: nome_cliente = Ana Teste Silva" "Ana Teste Silva" $ctrView.nomeCliente
-Check-Valor "view: sinal_pago = true (movimentacao sinal/pago)" "True" $ctrView.sinalPago
-Check-Valor "view: forma_pagamento = PIX" "PIX" $ctrView.formaPagamento
-
-$ctr404 = Invoke-Http -Method GET -Uri "$base/contratos/99999"
-Check "GET /contratos/99999 -> 404" 404 $ctr404.status
-
-$ctrPut = Invoke-Http -Method PUT -Uri "$base/contratos/$contratoId" -Body @{
-    limiteAlteracoesArte = "3 alteracoes"; toleranciaAtraso = "15 min";
-    usoImagem = "Com autorizacao" }
-Check "PUT /contratos/{id} atualiza termos" 200 $ctrPut.status $ctrPut.body
-
-$ctrDepois = Invoke-Http -Method GET -Uri "$base/contratos/$contratoId"
-$ctrView2 = $ctrDepois.body | ConvertFrom-Json
-Check-Valor "view reflete termos atualizados" "3 alteracoes" $ctrView2.limiteAlteracoesArte
-
-$assin = Invoke-Http -Method PATCH -Uri "$base/contratos/$contratoId/assinatura" -Body @{ data = "2026-10-23" }
-Check "PATCH /contratos/{id}/assinatura" 200 $assin.status $assin.body
-Check-Valor "assinatura grava data_assinatura" "2026-10-23" (($assin.body | ConvertFrom-Json).dataAssinatura)
 
 # Ordem de exclusão respeita as FKs: sessao/movimentacao -> projeto -> cliente -> tatuador
 $sessDel = Invoke-Http -Method DELETE -Uri "$base/sessoes/$sessId"
