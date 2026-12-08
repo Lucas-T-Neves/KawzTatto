@@ -44,7 +44,7 @@ class EndpointsApiTest {
     static {
         try {
             apiTemplate = new FakeServer(req -> new Resp(200,
-                    "{\"status\":\"success\",\"download_url\":\"https://pdf.exemplo/contrato.pdf\","
+                    "{\"status\":\"success\",\"download_url\":\"https://pdf.exemplo/anamnese.pdf\","
                             + "\"transaction_ref\":\"tx-42\"}"));
             nylas = new FakeServer(req -> new Resp(200, "{\"request_id\":\"1\",\"data\":{\"id\":\"evt-1\"}}"));
         } catch (IOException ex) {
@@ -56,16 +56,16 @@ class EndpointsApiTest {
     static void propriedades(DynamicPropertyRegistry r) {
         // banco H2 próprio deste contexto (evita um contexto derrubar as tabelas do outro)
         r.add("spring.datasource.url", () -> "jdbc:h2:mem:kawz-endpoints;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
-        r.add("apitemplate.base-url", apiTemplate::url);
-        r.add("apitemplate.api-key", () -> "chave-apitemplate");
-        r.add("apitemplate.template-contrato-id", () -> "tpl-1");
-        r.add("nylas.base-url", nylas::url);
-        r.add("nylas.api-key", () -> "chave-nylas");
-        r.add("nylas.grant-id", () -> "grant-1");
-        r.add("nylas.calendar-id", () -> "primary");
-        r.add("cloudinary.cloud-name", () -> "");
-        r.add("cloudinary.api-key", () -> "");
-        r.add("cloudinary.api-secret", () -> "");
+        r.add("kawz.integracoes.apitemplate.base-url", apiTemplate::url);
+        r.add("kawz.integracoes.apitemplate.api-key", () -> "chave-apitemplate");
+        r.add("kawz.integracoes.apitemplate.template-id", () -> "tpl-1");
+        r.add("kawz.integracoes.nylas.base-url", nylas::url);
+        r.add("kawz.integracoes.nylas.api-key", () -> "chave-nylas");
+        r.add("kawz.integracoes.nylas.grant-id", () -> "grant-1");
+        r.add("kawz.integracoes.nylas.calendar-id", () -> "primary");
+        r.add("kawz.integracoes.cloudinary.cloud-name", () -> "");
+        r.add("kawz.integracoes.cloudinary.api-key", () -> "");
+        r.add("kawz.integracoes.cloudinary.api-secret", () -> "");
     }
 
     @AfterAll
@@ -75,6 +75,7 @@ class EndpointsApiTest {
     }
 
     @MockitoBean CloudinaryClient cloudinary;
+    @MockitoBean com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient arquivoRemoto;
     @Value("${local.server.port}") int port;
 
     HttpApi api;
@@ -88,7 +89,7 @@ class EndpointsApiTest {
         t = auth.token();
         apiTemplate.limpar();
         apiTemplate.responder(req -> new Resp(200,
-                "{\"status\":\"success\",\"download_url\":\"https://pdf.exemplo/contrato.pdf\","
+                "{\"status\":\"success\",\"download_url\":\"https://pdf.exemplo/anamnese.pdf\","
                         + "\"transaction_ref\":\"tx-42\"}"));
         nylas.limpar();
         nylas.responder(req -> new Resp(200, "{\"request_id\":\"1\",\"data\":{\"id\":\"evt-1\"}}"));
@@ -222,18 +223,39 @@ class EndpointsApiTest {
         assertThat(musica).isEqualTo("Rock");
         assertThat((String) prefAtualizada.json("$.faixaOrcamento")).isEqualTo("1500-2500");
 
-        // anamneses (1:N)
-        R anamnese = api.post("/api/v1/anamneses",
-                "{\"clienteId\":" + id + ",\"dadosSaude\":\"Sem alergias\",\"preparacaoTatuagem\":\"Jejum leve\"}", t);
-        assertThat(anamnese.status()).isEqualTo(201);
+        // projeto -> sessão -> anamnese (1:1 por sessão)
+        int projetoIdAnamnese = api.criarProjeto(t, auth.tatuadorId(), id);
+        R sessaoAnamnese = api.post("/api/v1/sessoes",
+                "{\"projetoId\":" + projetoIdAnamnese + ",\"dataHorario\":\"2030-06-15T10:00:00\",\"localAtendimento\":\"Estudio\",\"statusSessao\":\"AGENDADA\"}", t);
+        assertThat(sessaoAnamnese.status()).isEqualTo(201);
+        int sessaoIdAnamnese = sessaoAnamnese.json("$.id");
+        R anamnese = api.post("/api/v1/sessoes/" + sessaoIdAnamnese + "/anamnese",
+                "{\"nome\":\"Ana Maria\",\"cpf\":\"111.222.333-44\",\"saude\":{\"outroProblema\":\"Sem alergias\"},\"procedimento\":{\"observacoes\":\"Jejum leve\"}}", t);
+        assertThat(anamnese.status()).withFailMessage("Resposta da anamnese: %s", anamnese.body()).isEqualTo(201);
         int anamneseId = anamnese.json("$.id");
         assertThat(api.get("/api/v1/anamneses/" + anamneseId, t).status()).isEqualTo(200);
-        R anamneses = api.get("/api/v1/clientes/" + id + "/anamneses", t);
+        R anamneses = api.get("/api/v1/sessoes/" + sessaoIdAnamnese + "/anamnese", t);
         assertThat(anamneses.status()).isEqualTo(200);
-        int qtdAnamneses = anamneses.json("$.length()");
-        assertThat(qtdAnamneses).isGreaterThanOrEqualTo(1);
+        assertThat((Integer) anamneses.json("$.id")).isEqualTo(anamneseId);
+        R anamnesePdf = api.post("/api/v1/anamneses/" + anamneseId + "/pdf", null, t);
+        assertThat(anamnesePdf.status()).isEqualTo(200);
+        assertThat((String) anamnesePdf.json("$.pdfUrl")).isEqualTo("https://pdf.exemplo/anamnese.pdf");
+        assertThat((String) anamnesePdf.json("$.transactionRef")).isEqualTo("tx-42");
+        // listagem por projeto (uma consulta) e download com Content-Disposition via backend
+        R doProjeto = api.get("/api/v1/projetos/" + projetoIdAnamnese + "/anamneses", t);
+        assertThat(doProjeto.status()).isEqualTo(200);
+        assertThat((Integer) doProjeto.json("$[0].id")).isEqualTo(anamneseId);
+        assertThat((Integer) doProjeto.json("$[0].sessaoId")).isEqualTo(sessaoIdAnamnese);
+        assertThat((String) doProjeto.json("$[0].status")).isEqualTo("READY");
+        when(arquivoRemoto.baixar("https://pdf.exemplo/anamnese.pdf")).thenReturn(
+                new com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient.Arquivo(
+                        "%PDF-fake".getBytes(), org.springframework.http.MediaType.APPLICATION_PDF));
+        R download = api.get("/api/v1/anamneses/" + anamneseId + "/download", t);
+        assertThat(download.status()).isEqualTo(200);
+        assertThat(download.body()).isEqualTo("%PDF-fake");
+        assertThat(api.get("/api/v1/projetos/9999999/anamneses", t).status()).isEqualTo(404);
         assertThat(api.put("/api/v1/anamneses/" + anamneseId,
-                "{\"clienteId\":" + id + ",\"dadosSaude\":\"Asma\"}", t).status()).isEqualTo(200);
+                "{\"dadosSaude\":\"Asma\"}", t).status()).isEqualTo(405);
         assertThat(api.delete("/api/v1/anamneses/" + anamneseId, t).status()).isEqualTo(204);
         assertThat(api.get("/api/v1/anamneses/" + anamneseId, t).status()).isEqualTo(404);
 
@@ -257,6 +279,8 @@ class EndpointsApiTest {
         assertThat(api.delete("/api/v1/follow-ups/" + followUpId, t).status()).isEqualTo(204);
 
         // exclusão
+        assertThat(api.delete("/api/v1/sessoes/" + sessaoIdAnamnese, t).status()).isEqualTo(204);
+        assertThat(api.delete("/api/v1/projetos/" + projetoIdAnamnese, t).status()).isEqualTo(204);
         assertThat(api.delete("/api/v1/clientes/" + id, t).status()).isEqualTo(204);
         assertThat(api.get("/api/v1/clientes/" + id, t).status()).isEqualTo(404);
     }
@@ -299,7 +323,6 @@ class EndpointsApiTest {
         assertThat(estilo).isEqualTo("Blackwork");
 
         // escopos
-        assertThat(api.get("/api/v1/projetos/" + id + "/contrato", t).status()).isEqualTo(200);
         assertThat(api.get("/api/v1/projetos/" + id + "/sessoes", t).status()).isEqualTo(200);
         assertThat(api.get("/api/v1/projetos/" + id + "/follow-ups", t).status()).isEqualTo(200);
         assertThat(api.get("/api/v1/projetos/" + id + "/movimentacoes", t).status()).isEqualTo(200);
@@ -444,17 +467,17 @@ class EndpointsApiTest {
     }
 
     @Test
-    void falhaNoNylasDesfazACriacaoDaSessaoERetorna502() {
+    void falhaNoNylasMantemSessaoEDeixaSincronizacaoNaOutbox() {
         int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Diego"));
         nylas.responder(req -> new Resp(500, "{}"));
 
         R r = api.post("/api/v1/sessoes", "{\"projetoId\":" + projetoId + ",\"dataHorario\":\"2030-03-01T09:00:00\","
                 + "\"localAtendimento\":\"Estudio\",\"statusSessao\":\"AGENDADA\"}", t);
 
-        assertThat(r.status()).isEqualTo(502);
+        assertThat(r.status()).isEqualTo(201);
         R sessoes = api.get("/api/v1/sessoes?projetoId=" + projetoId, t);
         int total = sessoes.json("$.totalElements");
-        assertThat(total).isZero();
+        assertThat(total).isEqualTo(1);
     }
 
     // ------------------------------------------------------------------ movimentações, dashboard
@@ -514,6 +537,37 @@ class EndpointsApiTest {
     // ------------------------------------------------------------------ imagens + Cloudinary
 
     @Test
+    void uploadMultiploInformaSucessosEFalhasEBaixaPeloBackend() {
+        int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Gabi"));
+        when(cloudinary.enviar(any(byte[].class), anyInt())).thenReturn(
+                new CloudinaryClient.Enviada("projects/1/references/lote", "https://res.cloudinary.com/x/lote.png",
+                        "png", 10L, 100, 100));
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+        R lote = api.uploadVarios("/api/v1/projetos/" + projetoId + "/imagens/lote", t, "arquivos", java.util.List.of(
+                new HttpApi.Parte("ok.png", "image/png", png),
+                new HttpApi.Parte("nota.txt", "text/plain", "oi".getBytes())));
+        assertThat(lote.status()).isEqualTo(207);
+        int enviadas = lote.json("$.enviadas.length()");
+        int falhas = lote.json("$.falhas.length()");
+        assertThat(enviadas).isEqualTo(1);
+        assertThat(falhas).isEqualTo(1);
+        assertThat((String) lote.json("$.falhas[0].arquivo")).isEqualTo("nota.txt");
+        int imagemId = lote.json("$.enviadas[0].id");
+
+        R tudoOk = api.uploadVarios("/api/v1/projetos/" + projetoId + "/imagens/lote", t, "arquivos", java.util.List.of(
+                new HttpApi.Parte("a.png", "image/png", png)));
+        assertThat(tudoOk.status()).isEqualTo(201);
+
+        when(arquivoRemoto.baixar("https://res.cloudinary.com/x/lote.png")).thenReturn(
+                new com.kawz.tattoo.infrastructure.integration.ArquivoRemotoClient.Arquivo(
+                        png, org.springframework.http.MediaType.IMAGE_PNG));
+        assertThat(api.get("/api/v1/imagens/" + imagemId + "/download", t).status()).isEqualTo(200);
+        assertThat(api.get("/api/v1/imagens/9999999/download", t).status()).isEqualTo(404);
+        assertThat(api.uploadVarios("/api/v1/projetos/9999999/imagens/lote", t, "arquivos", java.util.List.of(
+                new HttpApi.Parte("a.png", "image/png", png))).status()).isEqualTo(404);
+    }
+
+    @Test
     void imagensCrudManualEUploadParaOCloudinary() {
         int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Fabio"));
 
@@ -534,7 +588,7 @@ class EndpointsApiTest {
                 new CloudinaryClient.Enviada("kawz-tattoo/projeto-1/abc", "https://res.cloudinary.com/x/abc.png",
                         "png", 1234L, 800, 600));
         R enviada = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "tattoo.png", "image/png",
-                new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
         assertThat(enviada.status()).isEqualTo(201);
         String publicId = enviada.json("$.publicId");
         String url = enviada.json("$.url");
@@ -554,6 +608,8 @@ class EndpointsApiTest {
         // arquivo que não é imagem e arquivo vazio
         assertThat(api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "a.txt", "text/plain",
                 "oi".getBytes()).status()).isEqualTo(422);
+        assertThat(api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "falso.png", "image/png",
+                "não é PNG".getBytes()).status()).isEqualTo(422);
         assertThat(api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "vazio.png", "image/png",
                 new byte[0]).status()).isEqualTo(422);
         assertThat(api.upload("/api/v1/projetos/9999999/imagens", t, "x.png", "image/png",
@@ -584,7 +640,8 @@ class EndpointsApiTest {
         int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Gabi"));
         when(cloudinary.enviar(any(byte[].class), anyInt())).thenThrow(new IntegracaoException("Cloudinary fora"));
 
-        R r = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "x.png", "image/png", new byte[]{1, 2});
+        R r = api.upload("/api/v1/projetos/" + projetoId + "/imagens", t, "x.png", "image/png",
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
 
         assertThat(r.status()).isEqualTo(502);
         R lista = api.get("/api/v1/projetos/" + projetoId + "/imagens", t);
@@ -592,111 +649,4 @@ class EndpointsApiTest {
         assertThat(qtd).isZero();
     }
 
-    // ------------------------------------------------------------------ contratos + APITemplate
-
-    @Test
-    void contratosEGeracaoDePdfNoApiTemplate() {
-        int clienteId = api.criarCliente(t, "Helena");
-        int projetoId = api.criarProjeto(t, auth.tatuadorId(), clienteId);
-        api.post("/api/v1/movimentacoes", "{\"projetoId\":" + projetoId + ",\"naturezaTransacao\":\"ENTRADA\","
-                + "\"categoria\":\"sinal\",\"dataOcorrencia\":\"" + LocalDate.now() + "\",\"valorMonetario\":500.00,"
-                + "\"formaPagamento\":\"PIX\",\"statusPagamento\":\"pago\"}", t);
-        R doProjeto = api.get("/api/v1/projetos/" + projetoId + "/contrato", t);
-        assertThat(doProjeto.status()).isEqualTo(200);
-        int contratoId = doProjeto.json("$.id");
-
-        // preencher termos (criar), editar, assinar
-        R criado = api.post("/api/v1/contratos", "{\"projetoId\":" + projetoId + ",\"limiteAlteracoesArte\":\"2\","
-                + "\"toleranciaAtraso\":\"15 min\",\"usoImagem\":\"autorizado\"}", t);
-        assertThat(criado.status()).isEqualTo(201);
-        assertThat(api.put("/api/v1/contratos/" + contratoId,
-                "{\"limiteAlteracoesArte\":\"3\",\"toleranciaAtraso\":\"20 min\",\"usoImagem\":\"autorizado\"}", t).status())
-                .isEqualTo(200);
-        R assinado = api.patch("/api/v1/contratos/" + contratoId + "/assinatura", "{\"data\":\"2030-01-10\"}", t);
-        assertThat(assinado.status()).isEqualTo(200);
-        String dataAssinatura = assinado.json("$.dataAssinatura");
-        assertThat(dataAssinatura).isEqualTo("2030-01-10");
-        assertThat(api.patch("/api/v1/contratos/" + contratoId + "/assinatura", null, t).status()).isEqualTo(200);
-
-        // view vw_contratos
-        R view = api.get("/api/v1/contratos/" + contratoId, t);
-        assertThat(view.status()).isEqualTo(200);
-        String cpfNaView = view.json("$.cpfCliente");
-        assertThat(cpfNaView).isEqualTo("123.456.789-00");
-        String statusNaView = view.json("$.statusContrato");
-        assertThat(statusNaView).isEqualTo("ASSINADO");
-        String nomeCliente = view.json("$.nomeCliente");
-        boolean sinalPago = view.json("$.sinalPago");
-        assertThat(nomeCliente).isEqualTo("Helena");
-        assertThat(sinalPago).isTrue();
-        R lista = api.get("/api/v1/contratos?pagina=0&tamanho=10", t);
-        assertThat(lista.status()).isEqualTo(200);
-        assertThat(api.get("/api/v1/contratos/9999999", t).status()).isEqualTo(404);
-
-        // gerar PDF -> APITemplate
-        R pdf = api.post("/api/v1/contratos/" + contratoId + "/pdf", "{\"tamanhoEstimado\":\"20cm\"}", t);
-        assertThat(pdf.status()).isEqualTo(200);
-        String pdfUrl = pdf.json("$.pdfUrl");
-        String ref = pdf.json("$.transactionRef");
-        assertThat(pdfUrl).isEqualTo("https://pdf.exemplo/contrato.pdf");
-        assertThat(ref).isEqualTo("tx-42");
-        var enviado = apiTemplate.ultima();
-        assertThat(enviado.method()).isEqualTo("POST");
-        assertThat(enviado.uri()).startsWith("/v2/create-pdf").contains("template_id=tpl-1");
-        assertThat(enviado.headers().get("x-api-key")).isEqualTo("chave-apitemplate");
-        assertThat(enviado.body())
-                .contains("\"nome_cliente\":\"Helena\"")
-                .contains("123.456.789-00") // CPF vem do cadastro do cliente
-                .contains("20cm")
-                .contains("\"sinal_pago\":\"Sim\"")
-                .contains("\"forma_pagamento\":\"PIX\"")
-                .contains("nome_artista");
-
-        // persistiu no contrato
-        R depois = api.get("/api/v1/projetos/" + projetoId + "/contrato", t);
-        String pdfSalvo = depois.json("$.pdfUrl");
-        assertThat(pdfSalvo).isEqualTo("https://pdf.exemplo/contrato.pdf");
-
-        // corpo é opcional
-        assertThat(api.post("/api/v1/contratos/" + contratoId + "/pdf", null, t).status()).isEqualTo(200);
-        assertThat(api.post("/api/v1/contratos/9999999/pdf", null, t).status()).isEqualTo(404);
-    }
-
-    @Test
-    void statusDoContratoAcompanhaOFluxo() {
-        int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Otavio"));
-        R novo = api.get("/api/v1/projetos/" + projetoId + "/contrato", t);
-        int contratoId = novo.json("$.id");
-        String inicial = novo.json("$.statusContrato");
-        String criadoEm = novo.json("$.criadoEm");
-        assertThat(inicial).isEqualTo("RASCUNHO");
-        assertThat(criadoEm).isNotBlank();
-
-        R gerado = api.post("/api/v1/contratos/" + contratoId + "/pdf", null, t);
-        String aposPdf = gerado.json("$.statusContrato");
-        assertThat(aposPdf).isEqualTo("GERADO");
-
-        R assinado = api.patch("/api/v1/contratos/" + contratoId + "/assinatura", null, t);
-        String aposAssinar = assinado.json("$.statusContrato");
-        assertThat(aposAssinar).isEqualTo("ASSINADO");
-
-        // gerar o PDF de novo depois de assinado não volta o status
-        R denovo = api.post("/api/v1/contratos/" + contratoId + "/pdf", null, t);
-        String final_ = denovo.json("$.statusContrato");
-        assertThat(final_).isEqualTo("ASSINADO");
-    }
-
-    @Test
-    void falhaNoApiTemplateRetorna502ENaoGravaPdf() {
-        int projetoId = api.criarProjeto(t, auth.tatuadorId(), api.criarCliente(t, "Igor"));
-        R contrato = api.get("/api/v1/projetos/" + projetoId + "/contrato", t);
-        int contratoId = contrato.json("$.id");
-        apiTemplate.responder(req -> new Resp(500, "{\"status\":\"error\"}"));
-
-        R r = api.post("/api/v1/contratos/" + contratoId + "/pdf", null, t);
-
-        assertThat(r.status()).isEqualTo(502);
-        R depois = api.get("/api/v1/projetos/" + projetoId + "/contrato", t);
-        assertThat(depois.body()).doesNotContain("pdf.exemplo");
-    }
 }

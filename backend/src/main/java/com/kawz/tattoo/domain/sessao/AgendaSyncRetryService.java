@@ -17,6 +17,8 @@ public class AgendaSyncRetryService {
     @Scheduled(fixedDelayString = "${kawz.integracoes.nylas.retry-ms:60000}")
     @Transactional
     public void processar() {
+        // Com a integração desligada, a pendência deve permanecer na fila.
+        if (!sessoes.agendaAtiva()) return;
         for (AgendaSyncPendente pendente : pendencias.findTop100ByOrderByIdAsc()) {
             try {
                 sessoes.sincronizarAgenda(pendente.getSessao());
