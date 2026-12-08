@@ -48,7 +48,7 @@ export const fromApiProject = (item) => ({
 })
 
 export function toApiProject(form, profile) {
-  if (!profile?.id) throw new Error("Não foi possível identificar o tatuador autenticado.")
+  if (!profile?.id) throw new Error("Entre novamente na sua conta para salvar o projeto.")
   if (!form.clientId) throw new Error("Selecione o cliente do projeto.")
   if (!form.status?.trim()) throw new Error("Informe o status do projeto.")
   const descricao = form.description?.trim() || form.name?.trim()

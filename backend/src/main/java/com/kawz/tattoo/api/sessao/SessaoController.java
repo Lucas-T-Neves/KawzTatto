@@ -46,7 +46,7 @@ public class SessaoController {
                                            @RequestParam LocalDate fim,
                                            @RequestParam(defaultValue = "0") int pagina,
                                            @RequestParam(defaultValue = "100") int tamanho) {
-        if (fim.isBefore(inicio)) throw new BusinessException("fim não pode ser anterior a inicio");
+        if (fim.isBefore(inicio)) throw new BusinessException("A data final não pode ser anterior à data inicial.");
         return PaginaResponse.de(service.listarPorPeriodo(inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay(),
                 tatuadorAutenticado.id(), Paginacao.de(pagina, tamanho)));
     }

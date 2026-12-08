@@ -75,7 +75,7 @@ public class MovimentacaoService {
     @Transactional(readOnly = true)
     public MovimentacaoResumoResponse resumo(String mes, Integer tatuadorId) {
         if (mes == null || mes.isBlank()) {
-            throw new BusinessException("O parâmetro mes é obrigatório no formato YYYY-MM");
+            throw new BusinessException("Informe o mês e o ano. Exemplo: 2026-01.");
         }
         YearMonth periodo = periodo(mes);
         LocalDate inicio = periodo.atDay(1);
@@ -142,7 +142,7 @@ public class MovimentacaoService {
         try {
             return YearMonth.parse(mes);
         } catch (RuntimeException ex) {
-            throw new BusinessException("O parâmetro mes deve estar no formato YYYY-MM");
+            throw new BusinessException("Confira o mês e o ano informados. Exemplo: 2026-01.");
         }
     }
 

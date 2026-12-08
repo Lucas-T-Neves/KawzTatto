@@ -78,7 +78,7 @@ export const fromApiSession = (item) => {
 }
 
 export function toApiActivity(form, tatuadorId) {
-  if (!tatuadorId) throw new Error("Não foi possível identificar o tatuador autenticado.")
+  if (!tatuadorId) throw new Error("Entre novamente na sua conta para salvar a atividade.")
   if (!form.name?.trim()) throw new Error("Informe o título da atividade.")
   const type = kindToType[form.kind] || form.kind?.toUpperCase()
   if (!type) throw new Error("Informe o tipo da atividade.")

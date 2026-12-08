@@ -139,7 +139,7 @@ public class ImagemService {
     @Transactional
     public ImagemResponse criar(ImagemInput input, Integer tatuadorId) {
         if (imagens.existsByPublicId(input.publicId())) {
-            throw new BusinessException("publicId de imagem já cadastrado");
+            throw new BusinessException("Esta imagem já está cadastrada.");
         }
         return ImagemMapper.toResponse(imagens.save(new Imagem(obterProjetoDoTatuador(input.projetoId(), tatuadorId),
                 input.publicId(), input.url(), input.formato(), input.bytes(), input.larguraAltura())));
@@ -149,7 +149,7 @@ public class ImagemService {
     public ImagemResponse atualizar(Integer id, ImagemInput input, Integer tatuadorId) {
         Imagem imagem = obterDoTatuador(id, tatuadorId);
         if (imagens.existsByPublicIdAndIdNot(input.publicId(), id)) {
-            throw new BusinessException("publicId de imagem já cadastrado");
+            throw new BusinessException("Esta imagem já está cadastrada.");
         }
         imagem.vincularProjeto(obterProjetoDoTatuador(input.projetoId(), tatuadorId));
         imagem.atualizar(input.publicId(), input.url(), input.formato(), input.bytes(), input.larguraAltura());
