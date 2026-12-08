@@ -1,40 +1,69 @@
-import { useEffect, useRef, useState } from "react"
-import { imageRepository } from "../model/ImageRepository.js"
-export default function useProjectImageViewModel(
-  onChange,
-  repository = imageRepository,
-) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
-  const request = useRef(0)
-  useEffect(
-    () => () => {
-      request.current += 1
-    },
-    [],
-  )
-  const attach = async (file) => {
-    if (!file) return
-    const current = ++request.current
-    setBusy(true)
-    setError("")
+import { useEffect, useState } from "react"
+import { imageRepository, validateProjectImage } from "../model/ImageRepository.js"
+
+export default function useProjectImageViewModel(projectId, token) {
+  const [images, setImages] = useState([])
+  const [selectedId, setSelectedId] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [loadError, setLoadError] = useState("")
+  const [uploadError, setUploadError] = useState("")
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    imageRepository.list(projectId, token, signal)
+      .then((savedImages) => {
+        if (!signal.aborted) setImages(savedImages)
+      })
+      .catch((failure) => {
+        if (!signal.aborted) setLoadError(failure.message)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [projectId, token, loadAttempt])
+
+  const retry = () => {
+    setLoading(true)
+    setLoadError("")
+    setLoadAttempt((attempt) => attempt + 1)
+  }
+
+  const upload = async (file) => {
+    if (!file || loading || uploading || loadError) return
+    const validationError = validateProjectImage(file)
+    if (validationError) {
+      setUploadError(validationError)
+      return
+    }
+    setUploading(true)
+    setUploadError("")
     try {
-      const image = await repository.upload(file)
-      if (current === request.current) onChange(image)
-    } catch (reason) {
-      if (current === request.current)
-        setError(
-          reason instanceof Error ? reason.message : "Falha ao anexar imagem.",
-        )
+      const image = await imageRepository.upload(projectId, file, token)
+      setImages((previous) => [image, ...previous])
+      setSelectedId(image.id)
+    } catch (failure) {
+      setUploadError(failure.status === 413
+        ? "A imagem excede o limite de envio do servidor. Tente um arquivo menor."
+        : failure.message)
     } finally {
-      if (current === request.current) setBusy(false)
+      setUploading(false)
     }
   }
-  const remove = () => {
-    request.current += 1
-    setBusy(false)
-    setError("")
-    onChange(null)
+
+  return {
+    images,
+    selected: images.find(({ id }) => id === selectedId) ?? images[0],
+    select: setSelectedId,
+    loading,
+    uploading,
+    loadError,
+    uploadError,
+    clearUploadError: () => setUploadError(""),
+    retry,
+    upload,
   }
-  return { attach, remove, busy, error }
 }

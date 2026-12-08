@@ -1,4 +1,5 @@
 import { apiRequest } from "../../../shared/model/http.js"
+import { imageRepository, validateProjectImage } from "./ImageRepository.js"
 
 const parseMoney = (value, label) => {
   const number = Number(value)
@@ -96,6 +97,22 @@ export default class ApiProjectRepository {
       method: form.id ? "PUT" : "POST",
       body: toApiProject(form, this.profile),
     })
+  }
+
+  async saveWithReference(form, file) {
+    if (!file || form.id) {
+      return { project: await this.save(form), imageError: "" }
+    }
+
+    const validationError = validateProjectImage(file)
+    if (validationError) throw new Error(validationError)
+    const project = await this.save(form)
+    try {
+      await imageRepository.upload(project.id, file, this.token)
+      return { project, imageError: "" }
+    } catch (failure) {
+      return { project, imageError: failure.message }
+    }
   }
 
   remove(id) {

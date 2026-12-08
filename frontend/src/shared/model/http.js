@@ -40,6 +40,7 @@ function messageForStatus(status, problem, token) {
 }
 
 export async function apiRequest(path, { method = "GET", body, token, signal } = {}) {
+  const isMultipart = body instanceof FormData
   let response
   let text
   try {
@@ -48,10 +49,10 @@ export async function apiRequest(path, { method = "GET", body, token, signal } =
       signal,
       headers: {
         Accept: "application/json, application/problem+json",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(body !== undefined && !isMultipart ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(body !== undefined ? { body: isMultipart ? body : JSON.stringify(body) } : {}),
     })
     text = await response.text()
   } catch (error) {

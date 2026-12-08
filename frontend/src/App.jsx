@@ -9,7 +9,7 @@ import useApiFollowUpsViewModel from "./features/followups/viewmodel/useApiFollo
 import useApiContractsViewModel from "./features/contracts/viewmodel/useApiContractsViewModel.js"
 import { cssClass } from "./styles/classes.js"
 import { statusTone } from "./styles/status.js"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom"
 import {
   Button,
@@ -24,6 +24,7 @@ import FormStepper from "./ui/FormStepper.jsx"
 import AppointmentBadges from "./ui/AppointmentBadges.jsx"
 import Calendar from "./Calendar.jsx"
 import ProjectImageField from "./features/projects/view/ProjectImageField.jsx"
+import ProjectReferences from "./features/projects/view/ProjectReferences.jsx"
 import ProjectSelectField from "./features/projects/view/ProjectSelectField.jsx"
 import {
   ArrowLeft,
@@ -296,34 +297,16 @@ export function Workspace({ onExit, profile, page }) {
   const [projectStatus, setProjectStatus] = useState("Todos")
   const [editor, setEditor] = useState("")
   const [form, setForm] = useState({ id: "", name: "" })
+  const [projectImageFile, setProjectImageFile] = useState(null)
   const [stepIndex, setStepIndex] = useState(0)
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState("")
   const [notice, setNotice] = useState(routeLocation.state?.notice || "")
+  const [dismissedImageNotice, setDismissedImageNotice] = useState(null)
+  const imageUploadError = dismissedImageNotice !== routeLocation.key
+    ? routeLocation.state?.imageUploadError
+    : ""
   const [detail, setDetail] = useState(null)
-  const [projectReferencePreviews, setProjectReferencePreviews] = useState({})
-  const [projectReferenceLightbox, setProjectReferenceLightbox] = useState("")
-  const projectReferencePreviewsRef = useRef({})
-  const projectReferenceInputRef = useRef(null)
-  useEffect(() => {
-    projectReferencePreviewsRef.current = projectReferencePreviews
-  }, [projectReferencePreviews])
-  useEffect(
-    () => () => {
-      Object.values(projectReferencePreviewsRef.current).forEach((url) => {
-        if (url) URL.revokeObjectURL(url)
-      })
-    },
-    [],
-  )
-  useEffect(() => {
-    if (!projectReferenceLightbox) return
-    const handleEsc = (event) => {
-      if (event.key === "Escape") setProjectReferenceLightbox("")
-    }
-    window.addEventListener("keydown", handleEsc)
-    return () => window.removeEventListener("keydown", handleEsc)
-  }, [projectReferenceLightbox])
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(""), 5000)
@@ -355,6 +338,7 @@ export function Workspace({ onExit, profile, page }) {
     }
     if (!["Clientes", "Projetos", "Agenda", "Orçamentos", "Financeiro", "Acompanhamentos", "Contratos"].includes(key)) return
     setEditor(key)
+    setProjectImageFile(null)
     setError("")
     setFieldErrors({})
     setDetail(null)
@@ -445,6 +429,7 @@ export function Workspace({ onExit, profile, page }) {
   const sessionStatus = status
   const save = async () => {
     if (!["Clientes", "Projetos", "Agenda", "Orçamentos", "Financeiro", "Acompanhamentos", "Contratos"].includes(editor)) return
+    if (savingInEditor) return
     const validationErrors = validateForm(editor, form)
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length) {
@@ -459,10 +444,15 @@ export function Workspace({ onExit, profile, page }) {
         setNotice("Cliente salvo com sucesso.")
         routerNavigate(`${paths.Clientes}/${saved.id}`, { state: { notice: "Cliente salvo com sucesso." } })
       } else if (editor === "Projetos") {
-        const saved = await apiProjects.save(form)
+        const { project, imageError } = await apiProjects.save(form, projectImageFile)
         setEditor("")
-        setNotice("Projeto salvo com sucesso.")
-        routerNavigate(`${paths.Projetos}/${saved.id}`, { state: { notice: "Projeto salvo com sucesso." } })
+        setProjectImageFile(null)
+        const projectNotice = projectImageFile ? "Projeto e imagem salvos com sucesso." : "Projeto salvo com sucesso."
+        const nextNotice = imageError ? "" : projectNotice
+        setNotice(nextNotice)
+        routerNavigate(`${paths.Projetos}/${project.id}`, {
+          state: { notice: nextNotice, imageUploadError: imageError },
+        })
       } else if (editor === "Agenda") {
         const saved = await apiAgenda.save(form)
         setEditor("")
@@ -508,10 +498,6 @@ export function Workspace({ onExit, profile, page }) {
       ? context ?? (selected ? { id: selected, name: "Cliente" } : null)
       : null
   const effectiveContext = page === "Clientes" ? clientContext : context
-  const activeProjectId = page === "Projetos" ? effectiveContext?.id || "" : ""
-  const activeProjectReferenceUrl = activeProjectId
-    ? projectReferencePreviews[activeProjectId] || ""
-    : ""
   const budgets = list("Orçamentos").filter((item) => !context || item.projectId === context.id)
   const defaults = context
     ? page === "Clientes"
@@ -561,36 +547,6 @@ export function Workspace({ onExit, profile, page }) {
     if (/^www\./i.test(value)) return `https://${value}`
     if (value.includes(".") || value.includes("/")) return `https://${value}`
     return ""
-  }
-  const triggerProjectReferencePicker = () => {
-    projectReferenceInputRef.current?.click()
-  }
-  const clearProjectReference = (projectId) => {
-    if (!projectId) return
-    setProjectReferencePreviews((previous) => {
-      const next = { ...previous }
-      const currentUrl = next[projectId]
-      if (currentUrl) URL.revokeObjectURL(currentUrl)
-      delete next[projectId]
-      return next
-    })
-    if (projectReferenceLightbox) setProjectReferenceLightbox("")
-  }
-  const handleProjectReferenceChange = (event) => {
-    const [file] = Array.from(event.target.files || [])
-    if (!file || !activeProjectId) {
-      event.target.value = ""
-      return
-    }
-    const nextUrl = URL.createObjectURL(file)
-    setProjectReferencePreviews((previous) => {
-      const next = { ...previous }
-      const currentUrl = next[activeProjectId]
-      if (currentUrl) URL.revokeObjectURL(currentUrl)
-      next[activeProjectId] = nextUrl
-      return next
-    })
-    event.target.value = ""
   }
   const homeRows = (entries, emptyMessage) =>
     entries.length ? (
@@ -990,7 +946,17 @@ export function Workspace({ onExit, profile, page }) {
             }`,
           )}
         >
-          {notice && (
+          {imageUploadError ? (
+            <div className={cssClass("feedback-toast")}>
+              <div className={cssClass("feedback gap-3")}>
+                <div role="alert">
+                  <strong>Projeto salvo. A imagem não foi enviada.</strong>
+                  <p>{imageUploadError} Para tentar de novo, use Adicionar referência neste projeto.</p>
+                </div>
+                <Button variant="subtle" onClick={() => setDismissedImageNotice(routeLocation.key)}>Fechar</Button>
+              </div>
+            </div>
+          ) : notice && (
             <div className={cssClass("feedback-toast")} role="status">
               <div className={cssClass("feedback")}>
                 <span>{notice}</span>
@@ -1386,82 +1352,12 @@ export function Workspace({ onExit, profile, page }) {
                         "grid grid-cols-1 md:grid-cols-[188px_1fr] gap-3 sm:gap-6 items-stretch min-h-0",
                       )}
                     >
-                      <div className={cssClass("order-2 md:order-1 min-h-0 w-full rounded-xl border border-[#F0DCC9]/20 bg-[#1F1E1B]/80 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.25)] md:max-w-none md:mx-0 md:pb-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none") }>
-                        <input
-                          ref={projectReferenceInputRef}
-                          type="file"
-                          accept="image/*"
-                          className={cssClass("hidden")}
-                          onChange={handleProjectReferenceChange}
-                        />
-                        <div
-                          className={cssClass(
-                            "relative w-full max-w-[220px] mx-auto aspect-[4/5] rounded-xl overflow-hidden group md:max-w-none md:mx-0 md:aspect-auto md:h-[clamp(280px,42vh,390px)] md:max-h-none",
-                          )}
-                        >
-                          {activeProjectReferenceUrl ? (
-                            <>
-                              <img
-                                src={activeProjectReferenceUrl}
-                                alt={`Referência de ${effectiveContext.name}`}
-                                className={cssClass("w-full h-full object-contain bg-[#262522] cursor-zoom-in")}
-                                onClick={() =>
-                                  setProjectReferenceLightbox(activeProjectReferenceUrl)
-                                }
-                              />
-                              <button
-                                type="button"
-                                className={cssClass(
-                                  "hidden sm:block absolute top-2.5 right-2.5 p-2 rounded-full bg-[#262522]/75 backdrop-blur-md text-[#F0DCC9] hover:bg-[#262522] transition",
-                                )}
-                                onClick={() =>
-                                  setProjectReferenceLightbox(activeProjectReferenceUrl)
-                                }
-                                aria-label="Ampliar imagem"
-                              >
-                                <Search className={cssClass("h-4 w-4") } />
-                              </button>
-                              <div
-                                className={cssClass(
-                                  "hidden sm:flex absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent justify-center gap-2 opacity-0 group-hover:opacity-100 transition",
-                                )}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={triggerProjectReferencePicker}
-                                  className={cssClass(
-                                    "rounded-lg px-3 py-1.5 text-xs font-semibold text-[#F0DCC9] bg-[#262522]/80 hover:bg-[#262522] transition",
-                                  )}
-                                >
-                                  Trocar
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => clearProjectReference(activeProjectId)}
-                                  className={cssClass(
-                                    "rounded-lg px-3 py-1.5 text-xs font-semibold text-[#F0DCC9] bg-[#8C2020]/80 hover:bg-[#8C2020] transition",
-                                  )}
-                                >
-                                  Remover
-                                </button>
-                              </div>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={triggerProjectReferencePicker}
-                              className={cssClass(
-                                "w-full h-full flex flex-col items-center justify-center gap-2 border border-dashed border-[#F0DCC9]/25 bg-white/[0.03] hover:bg-white/[0.06] transition cursor-pointer text-[#F0DCC9]/70",
-                              )}
-                            >
-                              <Plus className={cssClass("h-6 w-6") } />
-                              <span className={cssClass("text-sm font-semibold") }>
-                                Adicionar referência
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                      <ProjectReferences
+                        key={effectiveContext.id}
+                        projectId={effectiveContext.id}
+                        projectName={effectiveContext.name}
+                        token={profile.token}
+                      />
                       <div className={cssClass("order-1 md:order-2 flex flex-col gap-4 min-h-0 min-w-0 rounded-xl border border-[#F0DCC9]/20 bg-[#1F1E1B]/80 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.25)] md:border-0 md:bg-transparent md:p-0 md:shadow-none") }>
                         <dl
                           className={cssClass(
@@ -1922,34 +1818,6 @@ export function Workspace({ onExit, profile, page }) {
           )}
         </main>
       </div>
-      {projectReferenceLightbox && (
-        <div
-          className={cssClass(
-            "fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4",
-          )}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Imagem de referência ampliada"
-          onClick={() => setProjectReferenceLightbox("")}
-        >
-          <button
-            type="button"
-            className={cssClass(
-              "absolute top-4 right-4 p-2 rounded-full bg-[#262522]/80 text-[#F0DCC9] hover:bg-[#262522] transition",
-            )}
-            onClick={() => setProjectReferenceLightbox("")}
-            aria-label="Fechar imagem ampliada"
-          >
-            <X className={cssClass("h-5 w-5") } />
-          </button>
-          <img
-            src={projectReferenceLightbox}
-            alt="Referência ampliada"
-            className={cssClass("max-h-[85vh] max-w-[90vw] rounded-xl object-contain")}
-            onClick={(event) => event.stopPropagation()}
-          />
-        </div>
-      )}
       <Modal
         className={cssClass("floating-glass")}
         isOpen={!!editor}
@@ -1964,7 +1832,9 @@ export function Workspace({ onExit, profile, page }) {
               }`
         }
         onClose={() => {
+          if (editor === "Projetos" && apiProjects.saving) return
           setEditor("")
+          setProjectImageFile(null)
           setFieldErrors({})
           setError("")
         }}
@@ -1986,8 +1856,10 @@ export function Workspace({ onExit, profile, page }) {
             <Button
               variant="neutral"
               className={cssClass("editor-cancel")}
+              disabled={editor === "Projetos" && apiProjects.saving}
               onClick={() => {
                 setEditor("")
+                setProjectImageFile(null)
                 setFieldErrors({})
                 setError("")
               }}
@@ -2075,26 +1947,12 @@ export function Workspace({ onExit, profile, page }) {
                 }
                 const fieldError = fieldErrors[key]
                 if (editor === "Projetos" && type === "image")
-                  return (
+                  return form.id ? null : (
                     <div key={`${editor}-${form.id || "new"}-${key}`} className={cssClass("field-with-error") }>
                       <ProjectImageField
-                        value={
-                          form.reference
-                            ? {
-                                id: form.referenceId || "",
-                                name: form.referenceName || "Referência",
-                                url: form.reference,
-                              }
-                            : null
-                        }
-                        onChange={(image) =>
-                          setForm((previous) => ({
-                            ...previous,
-                            reference: image?.url || "",
-                            referenceId: image?.id || "",
-                            referenceName: image?.name || "",
-                          }))
-                        }
+                        file={projectImageFile}
+                        onSelect={setProjectImageFile}
+                        disabled={savingInEditor}
                       />
                       {fieldError && <p className={cssClass("field-error")}>{fieldError}</p>}
                     </div>

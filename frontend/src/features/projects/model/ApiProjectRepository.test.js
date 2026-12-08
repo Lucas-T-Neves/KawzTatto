@@ -127,3 +127,60 @@ test("ProjetoInput validation blocks invalid form", () => {
   assert.throws(() => toApiProject({ clientId: "1", status: "RASCUNHO", total: "a", deposit: "1", estimate: "1", description: "x" }, { id: 3 }), /valor total/)
   assert.throws(() => toApiProject({ clientId: "1", status: "RASCUNHO", total: "1", deposit: "1", estimate: "0", description: "x" }, { id: 3 }), /quantidade de sessões/)
 })
+
+const newProject = {
+  name: "Projeto",
+  clientId: "5",
+  status: "A iniciar",
+  total: "100",
+  deposit: "20",
+  estimate: "1",
+}
+const referenceFile = new File(["image"], "referencia.png", { type: "image/png" })
+
+test("project creation uploads the selected image after receiving the project ID", async (t) => {
+  const calls = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer token-test")
+    if (url === "/api/v1/projetos") {
+      assert.equal(options.method, "POST")
+      assert.equal(JSON.parse(options.body).nome, newProject.name)
+      return Response.json({ id: 75 }, { status: 201 })
+    }
+    assert.equal(url, "/api/v1/projetos/75/imagens")
+    assert.equal(options.method, "POST")
+    assert.equal(options.body.get("arquivo").name, referenceFile.name)
+    return Response.json({ id: 1 }, { status: 201 })
+  })
+  const repo = new ApiProjectRepository("token-test", { id: 3 })
+
+  assert.deepEqual(await repo.saveWithReference(newProject, referenceFile), {
+    project: { id: 75 },
+    imageError: "",
+  })
+  assert.deepEqual(calls.mock.calls.map(({ arguments: args }) => args[0]), [
+    "/api/v1/projetos",
+    "/api/v1/projetos/75/imagens",
+  ])
+})
+
+test("image failure keeps the created project and returns a separate warning", async (t) => {
+  const calls = t.mock.method(globalThis, "fetch", async (url) => (
+    url === "/api/v1/projetos"
+      ? Response.json({ id: 75 }, { status: 201 })
+      : new Response(null, { status: 502 })
+  ))
+  const repo = new ApiProjectRepository("token-test", { id: 3 })
+
+  const result = await repo.saveWithReference(newProject, referenceFile)
+  assert.deepEqual(result.project, { id: 75 })
+  assert.match(result.imageError, /temporariamente indisponível/)
+  assert.equal(calls.mock.callCount(), 2)
+})
+
+test("failed creation never attempts to upload the image", async (t) => {
+  const calls = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 400 }))
+  const repo = new ApiProjectRepository("token-test", { id: 3 })
+
+  await assert.rejects(repo.saveWithReference(newProject, referenceFile), { status: 400 })
+  assert.equal(calls.mock.callCount(), 1)
+})
