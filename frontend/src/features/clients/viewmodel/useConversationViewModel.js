@@ -1,36 +1,41 @@
-import { useEffect, useRef, useState } from "react"
-import { conversationGateway } from "../model/conversationGateway.js"
+import { useEffect, useState } from "react"
+import { getConversationUrl } from "../model/conversationGateway.js"
 
-export default function useConversationViewModel(
-  client,
-  onFeedback,
-  gateway = conversationGateway,
-) {
-  const [busy, setBusy] = useState(false)
-  const active = useRef(true)
+export default function useConversationViewModel(client, token, onFeedback) {
+  const [result, setResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const clientId = client?.id
+  const phone = client?.phone
+  const savedLink = client?.linkConversa
+
   useEffect(() => {
-    active.current = true
-    return () => {
-      active.current = false
-    }
-  }, [])
-  const open = async () => {
-    if (busy) return
-    if (!client) return
-    setBusy(true)
-    try {
-      const result = await gateway.openConversation({
-        clientId: client.id,
-        phone: client.phone || "",
-        conversationUrl: client.chat || client.linkConversa || "",
+    if (!clientId || !token) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const context = { clientId, token, phone, savedLink, attempt }
+    getConversationUrl(clientId, token, signal)
+      .then((url) => {
+        if (!signal.aborted) setResult({ ...context, url })
       })
-      if (active.current) onFeedback(result.message)
-    } catch {
-      if (active.current)
-        onFeedback("Não foi possível abrir a conversa. Tente novamente.")
-    } finally {
-      if (active.current) setBusy(false)
+      .catch((error) => {
+        if (!signal.aborted) setResult({ ...context, error: error.message })
+      })
+    return () => controller.abort()
+  }, [clientId, token, phone, savedLink, attempt])
+
+  const current = result?.clientId === clientId && result?.token === token &&
+    result?.phone === phone && result?.savedLink === savedLink && result?.attempt === attempt
+    ? result
+    : null
+
+  const feedback = () => {
+    if (current?.error) {
+      onFeedback(current.error)
+      setAttempt((value) => value + 1)
+    } else {
+      onFeedback("Cadastre um telefone com DDD para abrir a conversa no WhatsApp.")
     }
   }
-  return { busy, open }
+
+  return { url: current?.url, busy: Boolean(clientId && token && !current), feedback }
 }

@@ -1,34 +1,21 @@
-const normalizeConversationUrl = (value) => {
-  const input = String(value || "").trim()
-  if (!input) return ""
-  if (/^https?:\/\//i.test(input)) return input
-  return `https://${input}`
-}
+import { axiosRequest } from "../../../shared/model/axiosRequest.js"
 
-const normalizePhone = (value) => String(value || "").replace(/\D/g, "")
-
-const defaultOpenWindow = (url) => {
-  if (typeof window === "undefined" || typeof window.open !== "function") {
-    throw new Error("Window indisponível")
+export async function getConversationUrl(clientId, token, signal, request = axiosRequest) {
+  const conversation = await request(`/api/v1/clientes/${encodeURIComponent(clientId)}/conversa`, {
+    token,
+    signal,
+  })
+  if (conversation?.status === "NAO_CONFIGURADA") return ""
+  if (typeof conversation?.url !== "string" || !conversation.url.trim()) {
+    throw new Error("Não foi possível obter o link da conversa. Tente novamente.")
   }
-  return window.open(url, "_blank", "noopener,noreferrer")
-}
 
-export const conversationGateway = {
-  async openConversation({ phone, conversationUrl }, openWindow = defaultOpenWindow) {
-    const directUrl = normalizeConversationUrl(conversationUrl)
-    const phoneDigits = normalizePhone(phone)
-    const target = directUrl || (phoneDigits ? `https://wa.me/${phoneDigits}` : "")
-    if (!target) {
-      return {
-        connected: false,
-        message: "Cliente sem link de conversa ou telefone cadastrado.",
-      }
-    }
-    openWindow(target)
-    return {
-      connected: true,
-      message: "Conversa aberta em nova aba.",
-    }
-  },
+  const value = conversation.url.trim()
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`)
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href
+  } catch {
+    // A malformed saved link cannot be opened.
+  }
+  throw new Error("O link da conversa é inválido. Confira o telefone cadastrado.")
 }

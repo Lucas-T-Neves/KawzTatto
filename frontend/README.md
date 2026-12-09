@@ -1,31 +1,62 @@
-# KawzTatto — frontend
+# Kawz Tattoo — frontend
 
-## Execução
+Interface do estúdio em React, JavaScript, Vite e CSS Modules. A aplicação usa a API Spring Boot para autenticação e dados.
 
-No diretório `frontend/`, execute `npm install` e `npm run dev`. `npm run build` gera a versão de produção. O Vite entrega `index.html` como fallback para as rotas em desenvolvimento e preview; em produção, configure o servidor estático para devolver `index.html` nas URLs de aplicação (por exemplo, `/clientes/42`).
+## Desenvolvimento
 
-No desenvolvimento, o Vite encaminha `/api/v1` para `http://localhost:8080` por padrão. O navegador acessa a API pela mesma origem do frontend e o acesso usa o login real, sem precisar de `VITE_API_BASE_URL`. Inicie o backend e reinicie o Vite após mudar a configuração do proxy.
+Use Node.js 22 atualizado, conforme [`.mise.toml`](.mise.toml). Execute os comandos abaixo na pasta `frontend/`.
 
-Para usar outra origem no desenvolvimento, configure `API_PROXY_TARGET` sem `/api/v1` antes de iniciar o Vite (por exemplo, `API_PROXY_TARGET=http://localhost:8080`). `VITE_API_BASE_URL` não altera o destino do proxy de desenvolvimento. Para ativar a API no **build de produção**, defina `VITE_API_BASE_URL` antes de compilar: use `/` se houver um proxy de mesma origem para `/api/v1`, ou a origem do Spring Boot sem `/api/v1` se o backend permitir CORS. O proxy do Vite não é incluído no build. Nenhuma configuração do backend é alterada aqui.
+```bash
+npm ci
+npm run dev
+```
 
-## Rotas e fontes de dados
+Abra [http://localhost:8443](http://localhost:8443/), a porta padrão do Vite. Com o backend em execução, o Vite encaminha `/api/v1` para `http://localhost:8080`. Se a API estiver em outra origem, defina `API_PROXY_TARGET` antes de iniciar o Vite. O valor deve ser a origem da API, sem `/api/v1`.
 
-`/` redireciona a `/inicio`. O menu leva a `/inicio`, `/agenda`, `/clientes`, `/projetos` e `/financeiro`. Fichas acessíveis por URL: `/clientes/:id` e `/projetos/:id`. URLs desconhecidas oferecem retorno ao início. Após atualizar uma URL interna, é preciso entrar novamente se estiver em modo API: o JWT é mantido apenas em memória e a URL solicitada é preservada.
+O frontend usa o login da API. Consulte a [execução do backend](../README.md#como-executar) e, com a carga de demonstração habilitada, entre com a conta descrita no [script de dados mockados](../backend/src/main/resources/dados-mockados.sql).
 
-No desenvolvimento com o proxy, ou na produção com `VITE_API_BASE_URL` configurada, **Clientes** mostra somente clientes vindos da API, com 20 registros por página. O armazenamento local não recebe mais carga automática de dados de exemplo.
+## Build e publicação
 
-## Contratos integrados
+Defina `VITE_API_BASE_URL` antes de executar `npm run build`. Use `/` se o ambiente publicado encaminhar `/api/v1` na mesma origem. Para acessar a API em outra origem, informe a URL base do backend, sem `/api/v1`, e configure o CORS no backend.
 
-- `POST /api/v1/tatuadores` cadastra o tatuador; `POST /api/v1/tatuadores/autenticacao` devolve `autenticado`, `nome`, `tatuadorId` e `token`. As demais requisições enviam `Authorization: Bearer <token>`.
-- `GET /api/v1/clientes?pagina=N&tamanho=20` (Spring `Page`, com `content` e `totalPages`), `GET /api/v1/clientes/{id}`, `POST /api/v1/clientes`, `PUT /api/v1/clientes/{id}`, `DELETE /api/v1/clientes/{id}`. O formulário real utiliza somente `nome`, `telefone`, `instagram`, `canalAquisicao`, `linkConversa`, `linkPasta` e `status` de `ClienteInput`. Nome e status são obrigatórios. Excluir exige confirmação; uma falha da API preserva a ficha aberta e mostra o erro.
+Publique o conteúdo de `dist/` e faça as rotas da aplicação, como `/clientes/42`, retornarem `index.html`. O proxy de desenvolvimento do Vite não faz parte do build. A configuração é incorporada ao bundle, então as chaves dos serviços externos pertencem ao backend.
 
-As operações de `/api/v1/sessoes`, `/api/v1/projetos` e `/api/v1/movimentacoes` existem, mas os formulários atuais não atendem seus DTOs sem adaptar os fluxos: uma sessão não possui duração/fim no DTO, um projeto exige `tatuadorId` e campos próprios, e movimentações usam natureza/categoria/status próprios. Essas telas ainda não enviam operações locais à API. Os campos extras da ficha local de cliente (ideia, localização, observações, preferências etc.) não integram `ClienteInput`; a API disponibiliza preferências separadamente em `/api/v1/clientes/{clienteId}/preferencias`, ainda não incorporadas à ficha integrada. A conversa externa também não está conectada. No desenvolvimento, o proxy evita o bloqueio CORS nas chamadas do navegador; um HTTP 401 sem token continua sendo a resposta esperada para endpoints protegidos. Em produção, é preciso configurar uma origem acessível ou um proxy equivalente. Os testes automatizados usam respostas HTTP controladas, sem servidor Spring Boot.
+## Telas e integrações
+
+| Tela | Fluxos conectados à API |
+| --- | --- |
+| **Acesso** | Cadastro e login do tatuador. O token fica em memória. Recarregar a página exige novo login e preserva a URL solicitada. |
+| **Início** | Próximos compromissos, acompanhamentos pendentes e lembretes de sessão retornados pelo dashboard. Os lembretes abrem o projeto correspondente. |
+| **Agenda** | Listagem e manutenção de sessões e atividades. |
+| **Clientes** | Cadastro, edição, ficha do cliente, campos de preferências e abertura de conversa pelo destino retornado pela API. |
+| **Projetos** | Cadastro e edição, orçamentos, referências de imagem e anamnese por sessão. |
+| **Financeiro** | Registro de pagamentos e gastos, seleção de mês, totais e pendências calculados a partir das movimentações carregadas da API. |
+
+Na Anamnese, o usuário escolhe uma sessão, baixa a ficha com os dados já cadastrados e preenche os demais campos à mão. Depois, pode anexar e baixar o PDF assinado pela ficha do projeto. A geração real depende do APITemplate, e o armazenamento do assinado e das imagens depende do Cloudinary.
 
 ## Organização
 
-- **Views:** `src/App.jsx` preserva o layout e as telas; `src/ui/` mantém os controles e `src/features/*/view/` os componentes especializados.
-- **ViewModels:** `src/features/auth/viewmodel/useAccessViewModel.js`, `src/features/clients/viewmodel/useApiClientsViewModel.js` e os ViewModels existentes de estúdio, projetos e financeiro coordenam estado, carregamento, erros e ações.
-- **Models:** `src/features/clients/model/ApiClientRepository.js` contém as transformações de `ClienteInput`/`ClienteResponse`; `src/features/studio/model/studioEntry.js` guarda regras locais.
-- **Repositories / transporte:** `ApiClientRepository.js` e `ApiAuthRepository.js` usam `src/shared/model/http.js`; `LocalStudioRepository.js` usa armazenamento local, sem misturar dados reais e dados de exemplo.
+- `src/App.jsx` compõe as telas e rotas. Os módulos em `src/features/` agrupam modelos, repositórios, ViewModels e componentes.
+- `src/shared/model/axiosRequest.js` é o cliente Axios para novas integrações. Imagens, Anamnese e WhatsApp já o usam. Ele aplica a URL base, o JWT e as mensagens de erro compartilhadas.
+- `src/shared/model/http.js` mantém as integrações existentes com `fetch`, incluindo login, clientes, projetos, agenda, financeiro e dashboard.
+- `src/ui/` reúne os controles compartilhados. Os tokens visuais ficam em `src/index.css`.
 
-Testes: `node --test src/features/clients/model/ApiClientRepository.test.js src/features/studio/model/*.test.js src/features/auth/model/*.test.js src/features/clients/model/conversationGateway.test.js src/features/finance/model/*.test.js src/styles/*.test.js`; renderização: `npm run test:ui`.
+## Verificação
+
+Execute os comandos abaixo na pasta `frontend/`.
+
+```bash
+node --test "src/features/**/*.test.js" "src/styles/*.test.js"
+npm run test:ui
+npm run build
+```
+
+Os testes usam respostas simuladas e renderização estática de HTML. A abertura do WhatsApp e os fluxos de arquivo com APITemplate e Cloudinary precisam de uma verificação no navegador com a API em execução.
+
+## Documentação por módulo
+
+- [Clientes e WhatsApp](src/features/clients/README.md)
+- [Projetos, imagens e anamnese](src/features/projects/README.md)
+- [Agenda inicial e lembretes](src/features/studio/README.md)
+- [Financeiro](src/features/finance/README.md)
+- [Componentes de interface](src/ui/README.md)

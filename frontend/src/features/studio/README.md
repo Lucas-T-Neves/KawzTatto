@@ -1,16 +1,15 @@
-# Base local e MVVM
+# Tela inicial do estúdio
 
-## Camadas
+**Próximos compromissos** apresenta os registros de agenda carregados da API. **Avisos e acompanhamentos** combina os lembretes do dashboard com os acompanhamentos pendentes. Os lembretes levam à ficha do projeto correspondente.
 
-- **Model:** `Studio.js` documenta os registros e o contrato `StudioRepository` com JSDoc; `studioEntry.js` mantém validações e `studioDashboard.js` calcula status e avisos da operação local.
-- **Repository:** `LocalStudioRepository.js` lê e salva no `kawz-data` já usado pelo aplicativo; mantém a normalização das sessões antigas e remove registros legados `demo-*` quando encontrados.
-- **ViewModel:** `useStudioViewModel.js` controla o estado, a gravação, os indicadores e os erros de persistência.
-- **View:** `App.jsx` consome o ViewModel, sem inicializar dados automáticos nem acessar o armazenamento desses registros diretamente.
+`view/SessionReminders.jsx` consulta `GET /api/v1/dashboard` e exibe os lembretes retornados. Pela regra atual do backend, sessões confirmadas geram lembretes 7 ou 2 dias antes e 15 dias depois da sessão. A função em `model/sessionReminders.js` ordena os avisos pela proximidade da data e define a cor usada na tela. A seleção das sessões que geram aviso fica no backend.
 
-A base local só contém dados criados pelo usuário ou carregados da API conforme cada fluxo.
+## Modelos compartilhados
+
+- `model/formConfiguration.js` define campos, etapas e validação dos formulários.
+- `model/studioDashboard.js` contém projeções auxiliares usadas na tela inicial e no fluxo local legado.
+- `LocalStudioRepository.js` e `useStudioViewModel.js` mantêm o fluxo legado de armazenamento local. A área autenticada carrega seus registros da API.
 
 ## Testes
 
-Execute `node --test src/features/studio/model/*.test.js src/features/auth/model/*.test.js`.
-
-A integração de Clientes e autenticação da API está descrita em `frontend/README.md`.
+Na pasta `frontend/`, execute `node --test "src/features/studio/model/*.test.js"`. Consulte o [README do frontend](../../../README.md) para a suíte completa.

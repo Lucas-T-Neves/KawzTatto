@@ -21,10 +21,12 @@ import {
   IconButton,
 } from "./ui/index.jsx"
 import FormStepper from "./ui/FormStepper.jsx"
+import Panel from "./ui/Panel.jsx"
 import AppointmentBadges from "./ui/AppointmentBadges.jsx"
 import Calendar from "./Calendar.jsx"
 import ProjectImageField from "./features/projects/view/ProjectImageField.jsx"
 import ProjectReferences from "./features/projects/view/ProjectReferences.jsx"
+import ProjectAnamneses from "./features/anamneses/view/ProjectAnamneses.jsx"
 import ProjectSelectField from "./features/projects/view/ProjectSelectField.jsx"
 import {
   ArrowLeft,
@@ -58,6 +60,7 @@ import {
   visibleFormFields,
 } from "./features/studio/model/formConfiguration.js"
 import { studioDashboard } from "./features/studio/model/studioDashboard.js"
+import SessionReminders from "./features/studio/view/SessionReminders.jsx"
 const pages = ["Início", "Agenda", "Clientes", "Projetos", "Financeiro"]
 const paths = {
   Início: "/inicio",
@@ -252,19 +255,6 @@ const fields = {
     ["notes", "Condições adicionais", "textarea"],
   ],
 }
-function Panel({ title, action, children, className = "" }) {
-  return (
-    <section className={cssClass(`panel ${className}`)}>
-      <div className={cssClass("section-head")}>
-        <div role="heading" aria-level={2} className={cssClass("text-heading")}>
-          {title}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
 export function Workspace({ onExit, profile, page }) {
   const routerNavigate = useNavigate()
   const routeLocation = useLocation()
@@ -279,7 +269,6 @@ export function Workspace({ onExit, profile, page }) {
   const apiFollowUps = useApiFollowUpsViewModel(profile.token, true)
   const contractProject = apiProjectPage ? selected : ""
   const contractClient = apiProjectPage ? apiProjects.project?.clientId : ""
-  const apiContracts = useApiContractsViewModel(profile.token, contractProject, contractClient, apiProjectPage)
   const apiCollectionPage = apiClientPage || apiProjectPage
   const activeApiViewModel = apiClientPage
     ? apiClients
@@ -296,6 +285,7 @@ export function Workspace({ onExit, profile, page }) {
   const [activityType, setActivityType] = useState("Todos")
   const [projectStatus, setProjectStatus] = useState("Todos")
   const [editor, setEditor] = useState("")
+  const apiContracts = useApiContractsViewModel(profile.token, contractProject, contractClient, editor === "Contratos")
   const [form, setForm] = useState({ id: "", name: "" })
   const [projectImageFile, setProjectImageFile] = useState(null)
   const [stepIndex, setStepIndex] = useState(0)
@@ -821,7 +811,7 @@ export function Workspace({ onExit, profile, page }) {
     Agenda: list("Agenda"),
     Financeiro: list("Financeiro"),
     Acompanhamentos: list("Acompanhamentos"),
-  }).alerts
+  }, { includeSessionReminders: false }).alerts
   const homeAlertsLoading =
     apiAgenda.listState === "loading" ||
     apiProjects.listState === "loading" ||
@@ -1090,13 +1080,18 @@ export function Workspace({ onExit, profile, page }) {
                 <Panel
                   title="Avisos e acompanhamentos"
                  >
-                    {homeAlertsError ? (
-                      <p role="alert">{homeAlertsError}</p>
-                    ) : homeAlertsLoading ? (
-                      <p role="status">Carregando avisos e acompanhamentos…</p>
-                    ) : (
-                      homeRows(homeAlerts, "Nenhum registro por aqui.")
-                    )}
+                    <div className={cssClass("home-alerts-content")}>
+                      {profile.token && (
+                        <SessionReminders key={profile.token} token={profile.token} formatDate={dateLabel} />
+                      )}
+                      {homeAlertsError ? (
+                        <p role="alert">{homeAlertsError}</p>
+                      ) : homeAlertsLoading ? (
+                        <p role="status">Carregando avisos e acompanhamentos…</p>
+                      ) : (
+                        homeRows(homeAlerts, "Nenhum outro aviso pendente.")
+                      )}
+                    </div>
                  </Panel>
                </div>
              </>
@@ -1338,6 +1333,7 @@ export function Workspace({ onExit, profile, page }) {
                                 )}
                                 <ConversationButton
                                   client={effectiveContext}
+                                  token={profile.token}
                                   onFeedback={setNotice}
                                 />
                               </>
@@ -1593,27 +1589,13 @@ export function Workspace({ onExit, profile, page }) {
                   )}
                 </Panel>
                 {page === "Projetos" && (
-                  <Panel
-                    className={cssClass("project-contracts")}
-                    title="Contratos"
-                    action={
-                      <IconButton
-                        className={cssClass("client-icon-button")}
-                        variant="neutral"
-                        aria-label="Gerar contrato"
-                        title="Gerar contrato"
-                        icon={<Plus className={cssClass("control-icon")} />}
-                        onClick={() =>
-                          open("Contratos", undefined, {
-                            ...defaults,
-                            name: `Contrato ${effectiveContext.name}`,
-                          })
-                        }
-                      />
-                    }
-                  >
-                    {rows(related("Contratos", effectiveContext), "Contratos")}
-                  </Panel>
+                  <ProjectAnamneses
+                    key={`${profile.token}:${effectiveContext.id}`}
+                    projectId={effectiveContext.id}
+                    clientId={effectiveContext.clientId}
+                    token={profile.token}
+                    professional={profile.name}
+                  />
                 )}
               </div>
             </>

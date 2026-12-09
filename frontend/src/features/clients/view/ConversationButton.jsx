@@ -3,19 +3,22 @@ import { MessageCircle } from "lucide-react"
 import { cssClass } from "../../../styles/classes.js"
 import useConversationViewModel from "../viewmodel/useConversationViewModel.js"
 
-export default function ConversationButton({ client, onFeedback }) {
-  const { busy, open } = useConversationViewModel(client, onFeedback)
+export default function ConversationButton({ client, token, onFeedback }) {
+  const { busy, url, feedback } = useConversationViewModel(client, token, onFeedback)
+  const navigation = url
+    ? { as: "a", href: url, target: "_blank", rel: "noopener noreferrer" }
+    : { disabled: busy || !token, onClick: feedback }
   return (
     <Button
       size="small"
       variant="neutral"
       className={cssClass("client-conversation-button")}
-      disabled={busy}
-      title={busy ? "Abrindo conversa..." : "Abrir conversa"}
+      {...navigation}
+      aria-busy={busy}
+      title={busy ? "Buscando conversa…" : "Abrir conversa"}
       iconStart={<MessageCircle className={cssClass("control-icon")} />}
-      onClick={open}
     >
-      {busy ? "Abrindo..." : "Abrir conversa"}
+      Abrir conversa
     </Button>
   )
 }

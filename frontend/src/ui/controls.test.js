@@ -13,6 +13,8 @@ import {
   SidebarNavigation,
 } from "./index.jsx"
 import App, { LocalAccess, Workspace } from "../App.jsx"
+import ProjectAnamneses, { AnamneseSessionPicker } from "../features/anamneses/view/ProjectAnamneses.jsx"
+import FinanceActions from "../features/finance/view/FinanceActions.jsx"
 
 const render = (component, props, ...children) =>
   renderToStaticMarkup(createElement(component, props, ...children))
@@ -154,6 +156,32 @@ test("modal and sidebar render native accessible boundaries", () => {
   assert.match(nav, /Sair/)
 })
 
+test("anamnese session picker shows existing fichas and omits cancelled sessions without one", () => {
+  const sessions = [
+    { id: 11, dataHorario: "2026-12-10T09:00:00", statusSessao: "CONFIRMADA" },
+    { id: 12, dataHorario: "2026-12-10T10:00:00", statusSessao: "CANCELADA" },
+    { id: 13, dataHorario: "2026-12-10T11:00:00", statusSessao: "CONFIRMADA" },
+  ]
+  const html = render(AnamneseSessionPicker, {
+    sessions,
+    records: new Map([["13", { sessaoId: 13 }]]),
+  })
+  assert.match(html, /role="combobox"/)
+  assert.match(html, /09:00/)
+  assert.match(html, /11:00 · Ficha cadastrada/)
+  assert.doesNotMatch(html, /10:00/)
+})
+
+test("anamnese card places its add menu in the heading using the same popover trigger as finance", () => {
+  const html = render(ProjectAnamneses, { projectId: "11", token: "token-test" })
+  assert.match(html, /Anamnese<\/div><div><button[^>]+aria-label="Opções de anamnese"/)
+  assert.match(html, /type="file" accept="\.pdf,application\/pdf"/)
+  const finance = render(FinanceActions, { onCreate() {} })
+  assert.match(finance, /aria-haspopup="dialog"/)
+  assert.match(finance, /Registrar pagamento/)
+  assert.match(finance, /Registrar gasto/)
+})
+
 test("API login renders with local controls", () => {
   const html = render(LocalAccess, { onEnter() {} })
   assert.match(html, /Bem-vindo de volta/)
@@ -171,6 +199,8 @@ test("authenticated home keeps navigation without claiming simulated records", (
   assert.match(html, /Navegação principal/)
   assert.match(html, /Próximos compromissos/)
   assert.match(html, /Compromissos indisponíveis no momento/)
+  assert.match(html, /aria-label="Lembretes de sessão"/)
+  assert.match(html, /Carregando lembretes de sessão/)
   assert.doesNotMatch(html, /Lua botânica|Tudo em ordem por aqui/)
   assert.match(html, /Sair/)
   assert.match(html, /href="\/clientes"/)

@@ -1,7 +1,7 @@
 const number = (value) => Number(value || 0)
 const today = () => new Date().toLocaleDateString("en-CA")
 
-export function studioDashboard(data) {
+export function studioDashboard(data, { includeSessionReminders = true } = {}) {
   const list = (key) => data[key] || []
   const find = (key, id) => list(key).find((entry) => entry.id === id)
   const hasDeposit = (projectId) => list("Financeiro").some((item) =>
@@ -22,7 +22,8 @@ export function studioDashboard(data) {
   const alerts = list("Acompanhamentos")
     .filter((item) => item.status === "Pendente")
     .map((item) => ({ ...item, collection: "Acompanhamentos" }))
-  list("Agenda").filter((session) => session.kind === "Sessão" && session.status !== "Cancelada")
+  const reminderSessions = includeSessionReminders ? list("Agenda") : []
+  reminderSessions.filter((session) => session.kind === "Sessão" && session.status !== "Cancelada")
     .forEach((session) => {
       const project = find("Projetos", session.projectId)
       const gap = Math.round((new Date(`${session.date}T12:00:00`).getTime() - new Date(`${today()}T12:00:00`).getTime()) / 86400000)

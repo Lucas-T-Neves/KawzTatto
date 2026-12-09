@@ -23,7 +23,7 @@ const statusMessages = {
 const problemTypeBase = "https://kawz-tattoo-api.local/erros/"
 const actionFailed = "Não foi possível concluir esta ação. Tente novamente."
 
-function messageForStatus(status, problem, token) {
+export function messageForStatus(status, problem, token) {
   if (status === 401) {
     return token
       ? "Sua sessão expirou. Entre novamente para continuar."

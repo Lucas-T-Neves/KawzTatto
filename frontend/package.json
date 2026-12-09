@@ -11,6 +11,7 @@
     "test:ui": "node --import ./scripts/register-ui-tests.js --test src/ui/controls.test.js"
   },
   "dependencies": {
+    "axios": "^1.22.0",
     "lucide-react": "0.487.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

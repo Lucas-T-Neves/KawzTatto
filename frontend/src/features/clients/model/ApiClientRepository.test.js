@@ -47,6 +47,13 @@ test("client writes send only ClienteInput fields and accept empty DELETE respon
   } finally { globalThis.fetch = original }
 })
 
+test("editing a client preserves a WhatsApp fallback stored by the backend", () => {
+  const linkConversa = "https://wa.me/5511900001000"
+  const client = fromApiClient({ id: 42, nome: "Ana", linkConversa })
+  const payload = toApiClient({ ...client, phone: "" })
+  assert.equal(payload.linkConversa, linkConversa)
+})
+
 test("API failures give friendly feedback and preserve the status for callers", async () => {
   const original = globalThis.fetch
   const repository = new ApiClientRepository("token")

@@ -1,4 +1,4 @@
-import { apiRequest } from "../../../shared/model/http.js"
+import { axiosRequest, createAxiosRequest } from "../../../shared/model/axiosRequest.js"
 
 const supportedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 export const projectImageAccept = supportedImageTypes.join(",")
@@ -13,22 +13,32 @@ export function validateProjectImage(file) {
 }
 
 export class ApiImageRepository {
-  list(projectId, token, signal) {
-    return apiRequest(`/api/v1/projetos/${encodeURIComponent(projectId)}/imagens`, {
+  constructor(client) {
+    this.request = client ? createAxiosRequest(client) : axiosRequest
+  }
+
+  async list(projectId, token, signal) {
+    const images = await this.request(`/api/v1/projetos/${encodeURIComponent(projectId)}/imagens`, {
       token,
       signal,
     })
+    if (!Array.isArray(images)) throw new Error("Não foi possível carregar as referências. Tente novamente.")
+    return images
   }
 
-  upload(projectId, file, token) {
-    const body = new FormData()
-    body.append("arquivo", file)
+  async upload(projectId, file, token) {
+    const data = new FormData()
+    data.append("arquivo", file)
 
-    return apiRequest(`/api/v1/projetos/${encodeURIComponent(projectId)}/imagens`, {
+    const image = await this.request(`/api/v1/projetos/${encodeURIComponent(projectId)}/imagens`, {
       method: "POST",
-      body,
+      data,
       token,
     })
+    if (!image?.id || !image.url) {
+      throw new Error("Não foi possível confirmar o envio. Confira as referências antes de tentar novamente.")
+    }
+    return image
   }
 }
 
