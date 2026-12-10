@@ -27,24 +27,37 @@
 .expenseDot { background:var(--finance-chart-expense); }
 .chartEmpty { color:var(--text-secondary); text-align:center; font-size:var(--text-xs); }
 .pendingList, .tableScroll { min-height:0; overflow-x:hidden; overflow-y:auto; flex:1; }
-.pendingList .pendingButton { width:100%; height:auto; display:flex; text-align:left; justify-content:flex-start; border-radius:0; border-bottom:solid var(--border-primary); border-bottom-width:calc(var(--space-xs) / 4); background:transparent !important; color:var(--text-primary); padding:var(--space-lg) 0; }
-.pendingButton > span { display:block; width:100%; min-width:0; flex:1; white-space:normal; }
-.pendingContent { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:var(--space-sm) var(--space-md); font-size:var(--text-sm); }
-.pendingContent > strong { font-size:var(--text-sm); font-weight:var(--font-weight-semibold); line-height:var(--leading-tight); }
-.amount { white-space:nowrap; }
-.pendingDescription { grid-column:1 / -1; color:var(--text-secondary); overflow-wrap:anywhere; }
-.overdue, .pendingStatus { grid-column:1; font-size:var(--text-xs); }
-.overdue { color:var(--status-negative-text); }
-.pendingStatus { color:var(--text-secondary); }
-.due { grid-column:2; text-align:right; font-size:var(--text-xs); color:var(--text-secondary); align-self:end; white-space:nowrap; }
+.pendingList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.pendingList > button {
+  flex-shrink: 0;
+}
+.pendingContent {
+  align-items: flex-start;
+  gap: var(--space-lg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.pendingAmount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+  text-align: right;
+}
 .table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:var(--text-sm); }
-.table th { color:var(--text-secondary); font-size:var(--text-xs); font-weight:var(--font-weight-normal); text-align:left; position:sticky; top:0; background:var(--surface-bg); z-index:1; }
+.table th { color:var(--text-primary); font-size:var(--text-sm); font-weight:var(--font-weight-semibold); text-align:left; position:sticky; top:0; background:var(--surface-bg); z-index:1; }
 .table th, .table td { padding:var(--space-md) var(--space-sm); border-bottom:solid var(--border-primary); border-bottom-width:calc(var(--space-xs) / 4); vertical-align:top; }
-.table th:first-child, .table td:first-child { width:12%; padding-left:0; }
-.table th:nth-child(2) { width:48%; }
+.table th:first-child, .table td:first-child { width:12%; padding-left:var(--space-xl); }
+.table th:nth-child(2), .table td:nth-child(2) { width:48%; padding-inline:var(--space-xl); }
 .table th:nth-child(3) { width:16%; }
-.table th:last-child, .table td:last-child { width:24%; text-align:right; padding-right:0; white-space:nowrap; }
+.table th:last-child, .table td:last-child { width:24%; text-align:right; padding-right:var(--space-xl); white-space:nowrap; }
 .table tbody tr:last-child td { border-bottom:0; }
+.table tbody tr:hover { background:var(--surface-hover); }
 .table .descriptionButton { display:flex; justify-content:flex-start; height:auto; min-height:0; width:100%; max-width:100%; padding:0; border:0; border-radius:0; background:transparent !important; color:var(--text-primary); text-align:left; font-size:var(--text-sm); }
 .descriptionButton > span { display:block; width:100%; min-width:0; flex:1; white-space:normal; }
 .descriptionContent { display:flex; flex-direction:column; gap:var(--space-xs); }

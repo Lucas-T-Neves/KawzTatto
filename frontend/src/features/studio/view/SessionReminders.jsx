@@ -61,19 +61,21 @@ export default function SessionReminders({ token, formatDate }) {
                   as={Link}
                   to={`/projetos/${reminder.projetoId}`}
                   variant="subtle"
-                  iconStart={<Bell className={cssClass(`control-icon ${styles.bell}`)} />}
-                  className={cssClass("session-reminder")}
+                  className={cssClass("record-button session-reminder")}
                   data-reminder-tone={tone}
                 >
-                  <span className={cssClass("session-reminder-content")}>
-                    <span className={cssClass("session-reminder-heading")}>
-                      <strong>{reminder.cliente}</strong>
-                      <span className={cssClass(`tag ${styles.badge}`)}>
-                        {reminderTypes[reminder.tipo] || "Lembrete"}
+                  <span className={cssClass("record-content")}>
+                    <span className={cssClass("record-main")}>
+                      <span className={cssClass("session-reminder-heading")}>
+                        <strong>{reminder.cliente}</strong>
+                        <Bell aria-hidden="true" className={cssClass(`control-icon ${styles.bell}`)} />
                       </span>
+                      <small>{reminder.mensagem}</small>
+                      <small>Sessão em {formatDate(reminder.data)}</small>
                     </span>
-                    <small>{reminder.mensagem}</small>
-                    <small>Sessão em {formatDate(reminder.data)}</small>
+                    <span className={cssClass(`tag ${styles.badge}`)}>
+                      {reminderTypes[reminder.tipo] || "Lembrete"}
+                    </span>
                   </span>
                 </Button>
               </li>

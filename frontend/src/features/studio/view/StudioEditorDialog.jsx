@@ -22,7 +22,6 @@ export default function StudioEditorDialog({
     <Modal
       className={cssClass("floating-glass")}
       isOpen={!!editor}
-      lockBodyScroll={singlePageEditor}
       title={
         editor === "Financeiro"
           ? form.kind === "Despesa"

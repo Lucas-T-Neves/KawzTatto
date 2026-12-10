@@ -1,5 +1,6 @@
 import { useId } from "react"
 import { Button } from "../../../ui/index.jsx"
+import { cssClass } from "../../../styles/classes.js"
 import useFinanceDashboardViewModel from "../viewmodel/useFinanceDashboardViewModel.js"
 import { formatDate, formatMoney } from "../model/financeDashboard.js"
 import FinanceActions from "./FinanceActions.jsx"
@@ -194,27 +195,21 @@ export default function FinanceView({
                 <Button
                   key={entry.id}
                   variant="subtle"
-                  className={styles.pendingButton}
+                  className={cssClass("record-button")}
                   aria-label={`Ver pagamento de ${client}, ${formatMoney(value)}`}
                   onClick={() => onInspect(entry)}
                 >
-                  <span className={styles.pendingContent}>
-                    <strong>{client}</strong>
-                    <strong className={styles.amount}>
-                      {formatMoney(value)}
-                    </strong>
-                    <span className={styles.pendingDescription}>
-                      {project} · {entry.type || "Pagamento"}
+                  <span className={`${cssClass("record-content")} ${styles.pendingContent}`}>
+                    <span className={cssClass("record-main")}>
+                      <strong>{client}</strong>
+                      <small>{project} · {entry.type || "Pagamento"}</small>
+                      <small>Vencimento: {formatDate(entry.date)}</small>
                     </span>
-                    <span
-                      className={
-                        overdue ? styles.overdue : styles.pendingStatus
-                      }
-                    >
-                      {overdue ? "Atrasado" : "Pendente"}
-                    </span>
-                    <span className={styles.due}>
-                      Vencimento: {formatDate(entry.date)}
+                    <span className={styles.pendingAmount}>
+                      <strong>{formatMoney(value)}</strong>
+                      <span className={cssClass(`tag ${overdue ? "status-negative" : "status-pending"}`)}>
+                        {overdue ? "Atrasado" : "Pendente"}
+                      </span>
                     </span>
                   </span>
                 </Button>
