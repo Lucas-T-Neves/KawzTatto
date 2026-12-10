@@ -5,24 +5,27 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ActiveProfiles("test")
+
 @SpringBootTest
 class CloudinaryExternalTest {
-    @Value("${kawz.integracoes.cloudinary.cloud-name:}")
+    @Value("${kawz.integracoes.cloudinary.cloud-name}")
     private String cloud;
 
-    @Value("${kawz.integracoes.cloudinary.api-key:}")
+    @Value("${kawz.integracoes.cloudinary.api-key}")
     private String key;
 
-    @Value("${kawz.integracoes.cloudinary.api-secret:}")
+    @Value("${kawz.integracoes.cloudinary.api-secret}")
     private String secret;
 
-    @Value("${kawz.integracoes.cloudinary.pasta:kawz-tattoo-it}")
+    @Value("${kawz.integracoes.cloudinary.pasta}")
     private String pasta;
 
     @Test

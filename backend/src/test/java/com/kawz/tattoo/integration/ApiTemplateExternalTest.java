@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -16,15 +17,17 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Teste externo real do APITemplate para o PDF exclusivo da anamnese. */
+@ActiveProfiles("test")
+
 @SpringBootTest
 class ApiTemplateExternalTest {
-    @Value("${kawz.integracoes.apitemplate.base-url:https://rest.apitemplate.io}")
+    @Value("${kawz.integracoes.apitemplate.base-url}")
     private String baseUrl;
 
-    @Value("${kawz.integracoes.apitemplate.api-key:}")
+    @Value("${kawz.integracoes.apitemplate.api-key}")
     private String apiKey;
 
-    @Value("${kawz.integracoes.apitemplate.template-id:}")
+    @Value("${kawz.integracoes.apitemplate.template-id}")
     private String templateId;
 
     @Test
