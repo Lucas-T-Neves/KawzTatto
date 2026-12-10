@@ -1,4 +1,4 @@
-import { axiosRequest, createAxiosRequest } from "../../../shared/model/axiosRequest.js"
+import { axiosRequest, createAxiosRequest } from "../../../shared/model/http.js"
 
 const supportedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 export const projectImageAccept = supportedImageTypes.join(",")

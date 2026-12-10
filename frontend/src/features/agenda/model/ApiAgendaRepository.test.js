@@ -1,3 +1,4 @@
+import { mockAxios } from "../../../shared/testing/mockAxios.js"
 import { test } from "node:test"
 import { strict as assert } from "node:assert"
 import ApiAgendaRepository, {
@@ -6,10 +7,10 @@ import ApiAgendaRepository, {
   toApiSession,
 } from "./ApiAgendaRepository.js"
 
-test("agenda combina atividades e sessões em uma única coleção", async () => {
-  const original = globalThis.fetch
+test("agenda combina atividades e sessões em uma única coleção", async (t) => {
+  const api = mockAxios(t)
   const calls = []
-  globalThis.fetch = async (url, options) => {
+  api.respond = async (url, options) => {
     calls.push({ url, options })
     if (String(url).includes("/atividades")) {
       return new Response(JSON.stringify([
@@ -40,28 +41,24 @@ test("agenda combina atividades e sessões em uma única coleção", async () =>
       totalPages: 1,
     }), { status: 200 })
   }
-  try {
-    const repo = new ApiAgendaRepository("token", "7")
-    const list = await repo.list()
-    assert.equal(calls.length, 2)
-    assert.ok(list.some((item) => item.entryType === "atividade"))
-    assert.ok(list.some((item) => item.entryType === "sessao"))
-    const activity = list.find((item) => item.entryType === "atividade")
-    const session = list.find((item) => item.entryType === "sessao")
-    assert.equal(activity.projectId, "10")
-    assert.equal(activity.clientId, "20")
-    assert.equal(session.kind, "Sessão")
-    assert.equal(session.projectId, "10")
-    assert.equal(session.start, "14:30")
-  } finally {
-    globalThis.fetch = original
-  }
+  const repo = new ApiAgendaRepository("token", "7")
+  const list = await repo.list()
+  assert.equal(calls.length, 2)
+  assert.ok(list.some((item) => item.entryType === "atividade"))
+  assert.ok(list.some((item) => item.entryType === "sessao"))
+  const activity = list.find((item) => item.entryType === "atividade")
+  const session = list.find((item) => item.entryType === "sessao")
+  assert.equal(activity.projectId, "10")
+  assert.equal(activity.clientId, "20")
+  assert.equal(session.kind, "Sessão")
+  assert.equal(session.projectId, "10")
+  assert.equal(session.start, "14:30")
 })
 
-test("save de sessão usa endpoint de sessões e payload correto", async () => {
-  const original = globalThis.fetch
+test("save de sessão usa endpoint de sessões e payload correto", async (t) => {
+  const api = mockAxios(t)
   const calls = []
-  globalThis.fetch = async (url, options) => {
+  api.respond = async (url, options) => {
     calls.push({ url, options })
     return new Response(JSON.stringify({
       id: 99,
@@ -72,69 +69,61 @@ test("save de sessão usa endpoint de sessões e payload correto", async () => {
       observacoesSessao: "Sessão teste",
     }), { status: 200 })
   }
-  try {
-    const repo = new ApiAgendaRepository("token", "7")
-    const saved = await repo.save({
-      kind: "Sessão",
-      projectId: "321",
-      date: "2026-10-28",
-      start: "15:00",
-      location: "Vila Mariana",
-      status: "Confirmada",
-      notes: "Sessão teste",
-    })
-    assert.equal(calls[0].url, "/api/v1/sessoes")
-    assert.equal(calls[0].options.method, "POST")
-    assert.deepEqual(JSON.parse(calls[0].options.body), {
-      projetoId: 321,
-      dataHorario: "2026-10-28T15:00:00",
-      localAtendimento: "Vila Mariana",
-      statusSessao: "Confirmada",
-      observacoesSessao: "Sessão teste",
-    })
-    assert.equal(saved.entryType, "sessao")
-    assert.equal(saved.kind, "Sessão")
-  } finally {
-    globalThis.fetch = original
-  }
+  const repo = new ApiAgendaRepository("token", "7")
+  const saved = await repo.save({
+    kind: "Sessão",
+    projectId: "321",
+    date: "2026-10-28",
+    start: "15:00",
+    location: "Vila Mariana",
+    status: "Confirmada",
+    notes: "Sessão teste",
+  })
+  assert.equal(calls[0].url, "/api/v1/sessoes")
+  assert.equal(calls[0].options.method, "POST")
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    projetoId: 321,
+    dataHorario: "2026-10-28T15:00:00",
+    localAtendimento: "Vila Mariana",
+    statusSessao: "Confirmada",
+    observacoesSessao: "Sessão teste",
+  })
+  assert.equal(saved.entryType, "sessao")
+  assert.equal(saved.kind, "Sessão")
 })
 
-test("save de atividade mantém endpoint de atividades", async () => {
-  const original = globalThis.fetch
+test("save de atividade mantém endpoint de atividades", async (t) => {
+  const api = mockAxios(t)
   const calls = []
-  globalThis.fetch = async (url, options) => {
+  api.respond = async (url, options) => {
     calls.push({ url, options })
     return new Response(JSON.stringify({ id: 7, tipo: "TAREFA", titulo: "Contato" }), { status: 200 })
   }
-  try {
-    const repo = new ApiAgendaRepository("token", "8")
-    await repo.save({
-      kind: "Tarefa",
-      name: "Contato",
-      notes: "Ligar",
-      date: "2026-10-30",
-      start: "10:00",
-      end: "10:30",
-      projectId: "44",
-      clientId: "55",
-    })
-    assert.equal(calls[0].url, "/api/v1/atividades")
-    assert.deepEqual(JSON.parse(calls[0].options.body), {
-      tatuadorId: 8,
-      projetoId: 44,
-      clienteId: 55,
-      descricao: "Ligar",
-      tipo: "TAREFA",
-      titulo: "Contato",
-      data: "2026-10-30",
-      inicio: "10:00",
-      termino: "10:30",
-      local: null,
-      observacoes: "Ligar",
-    })
-  } finally {
-    globalThis.fetch = original
-  }
+  const repo = new ApiAgendaRepository("token", "8")
+  await repo.save({
+    kind: "Tarefa",
+    name: "Contato",
+    notes: "Ligar",
+    date: "2026-10-30",
+    start: "10:00",
+    end: "10:30",
+    projectId: "44",
+    clientId: "55",
+  })
+  assert.equal(calls[0].url, "/api/v1/atividades")
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    tatuadorId: 8,
+    projetoId: 44,
+    clienteId: 55,
+    descricao: "Ligar",
+    tipo: "TAREFA",
+    titulo: "Contato",
+    data: "2026-10-30",
+    inicio: "10:00",
+    termino: "10:30",
+    local: null,
+    observacoes: "Ligar",
+  })
 })
 
 test("helpers de agenda mapeiam sessão e atividade corretamente", () => {

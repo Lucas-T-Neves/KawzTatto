@@ -2,6 +2,8 @@
 
 **Próximos compromissos** apresenta os registros de agenda carregados da API. **Avisos e acompanhamentos** combina os lembretes do dashboard com os acompanhamentos pendentes. Os lembretes levam à ficha do projeto correspondente.
 
+`view/HomeView.jsx` compõe esses painéis. `view/StudioEditorDialog.jsx` renderiza o editor compartilhado das telas autenticadas.
+
 `view/SessionReminders.jsx` consulta `GET /api/v1/dashboard` e exibe os lembretes retornados. Pela regra atual do backend, sessões confirmadas geram lembretes 7 ou 2 dias antes e 15 dias depois da sessão. A função em `model/sessionReminders.js` ordena os avisos pela proximidade da data e define a cor usada na tela. A seleção das sessões que geram aviso fica no backend.
 
 ## Modelos compartilhados

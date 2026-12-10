@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert"
 import { test } from "node:test"
 import axios from "axios"
-import { createAxiosRequest } from "../../../shared/model/axiosRequest.js"
+import { createAxiosRequest } from "../../../shared/model/http.js"
 import { getConversationUrl } from "./conversationGateway.js"
 
 test("loads the client's WhatsApp URL from the backend using Axios and JWT", async () => {

@@ -2,6 +2,8 @@ import { useId } from "react"
 import { Button } from "../../../ui/index.jsx"
 import useFinanceDashboardViewModel from "../viewmodel/useFinanceDashboardViewModel.js"
 import { formatDate, formatMoney } from "../model/financeDashboard.js"
+import FinanceActions from "./FinanceActions.jsx"
+import MonthPicker from "./MonthPicker.jsx"
 import styles from "./Finance.module.css"
 
 function ComparisonChart({ trend }) {
@@ -101,7 +103,16 @@ function ComparisonChart({ trend }) {
   )
 }
 
-export default function FinanceDashboard({
+export function FinanceViewActions({ period, onPeriodChange, onCreate }) {
+  return (
+    <>
+      <MonthPicker value={period} onChange={onPeriodChange} />
+      <FinanceActions onCreate={onCreate} />
+    </>
+  )
+}
+
+export default function FinanceView({
   transactions,
   clients,
   projects,

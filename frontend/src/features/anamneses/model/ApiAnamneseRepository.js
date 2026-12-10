@@ -1,4 +1,4 @@
-import { axiosRequest, createAxiosRequest } from "../../../shared/model/axiosRequest.js"
+import { axiosRequest, createAxiosRequest } from "../../../shared/model/http.js"
 
 const idPath = encodeURIComponent
 

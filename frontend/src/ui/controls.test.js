@@ -12,8 +12,14 @@ import {
   Modal,
   SidebarNavigation,
 } from "./index.jsx"
-import App, { LocalAccess, Workspace } from "../App.jsx"
+import App from "../App.jsx"
+import LocalAccess from "../features/auth/view/LocalAccess.jsx"
+import Workspace from "../views/Workspace.jsx"
 import ProjectAnamneses, { AnamneseSessionPicker } from "../features/anamneses/view/ProjectAnamneses.jsx"
+import ClientDetailView from "../features/clients/view/ClientDetailView.jsx"
+import StudioEditorDialog from "../features/studio/view/StudioEditorDialog.jsx"
+import { fields } from "../features/studio/model/editorFields.js"
+import { getFormSteps } from "../features/studio/model/formConfiguration.js"
 import FinanceActions from "../features/finance/view/FinanceActions.jsx"
 
 const render = (component, props, ...children) =>
@@ -256,6 +262,40 @@ test("client detail keeps all panels visible without API detail data", () => {
   assert.match(html, /Use o botão de adicionar deste bloco para iniciar\./)
   assert.match(html, /Editar dados/)
   assert.match(html, /Excluir cliente/)
+})
+
+test("client detail view renders the client's data and uses the provided references link", () => {
+  const html = render(ClientDetailView, {
+    client: { id: "42", name: "Marina Alves", phone: "(11) 00000-1003" },
+    token: "token-test",
+    fields: [["name", "Nome completo"], ["phone", "Telefone / WhatsApp"]],
+    statusText: "Cliente",
+    folderHref: "https://referencias.example/marina",
+    sections: { Projetos: "Flor de lótus" },
+    editable: true,
+  })
+  assert.match(html, /Marina Alves/)
+  assert.match(html, /\(11\) 00000-1003/)
+  assert.match(html, /href="https:\/\/referencias\.example\/marina" target="_blank" rel="noopener noreferrer"/)
+  assert.match(html, /Abrir conversa/)
+  assert.match(html, /Flor de lótus/)
+})
+
+test("the extracted project editor renders the first step with its current data", () => {
+  const form = { id: "", name: "Flor de lótus", clientId: "42" }
+  const html = render(StudioEditorDialog, {
+    editor: "Projetos",
+    form,
+    fields: fields.Projetos,
+    fieldErrors: {},
+    editorSteps: getFormSteps("Projetos", form),
+    stepIndex: 0,
+    list: () => [{ id: "42", name: "Marina Alves" }],
+  })
+  assert.match(html, /Cadastrar Projetos/)
+  assert.match(html, /value="Flor de lótus"/)
+  assert.match(html, /Marina Alves/)
+  assert.match(html, /Continuar/)
 })
 
 test("missing API configuration never restores a demonstrative login", () => {

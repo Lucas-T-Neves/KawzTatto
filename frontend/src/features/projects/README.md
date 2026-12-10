@@ -1,5 +1,7 @@
 # Projetos
 
+`view/ProjectDetailView.jsx` apresenta a ficha do projeto com as abas de dados e os cards de sessões, orçamentos, financeiro e anamnese. A listagem geral usa `src/views/RecordsListView.jsx`.
+
 ## Imagens de referência
 
 - **Model:** `model/ApiProjectRepository.js` integra cadastro/listagem de projetos com a API (`/api/v1/projetos`).

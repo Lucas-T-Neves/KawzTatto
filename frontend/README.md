@@ -36,9 +36,12 @@ Na Anamnese, o usuário escolhe uma sessão, baixa a ficha com os dados já cada
 
 ## Organização
 
-- `src/App.jsx` compõe as telas e rotas. Os módulos em `src/features/` agrupam modelos, repositórios, ViewModels e componentes.
-- `src/shared/model/axiosRequest.js` é o cliente Axios para novas integrações. Imagens, Anamnese e WhatsApp já o usam. Ele aplica a URL base, o JWT e as mensagens de erro compartilhadas.
-- `src/shared/model/http.js` mantém as integrações existentes com `fetch`, incluindo login, clientes, projetos, agenda, financeiro e dashboard.
+- `src/App.jsx` controla a sessão de login e monta as rotas. `src/routes.js` concentra os caminhos da navegação.
+- `src/views/Workspace.jsx` coordena os repositórios, a navegação e as ações compartilhadas das telas autenticadas. `src/components/WorkspaceLayout.jsx` contém a navegação lateral e a ação de sair.
+- Cada tela tem uma View em `src/features/`: `HomeView`, `AgendaView`, `ClientDetailView`, `ProjectDetailView` e `FinanceView`. `src/views/RecordsListView.jsx` reúne pesquisa, filtros e paginação das listas de clientes e projetos.
+- `src/features/studio/view/StudioEditorDialog.jsx` renderiza o editor compartilhado. Os campos ficam em `src/features/studio/model/editorFields.js` e as regras de validação e as etapas ficam em `formConfiguration.js`.
+- Os módulos em `src/features/` agrupam modelos, repositórios, ViewModels e componentes. A tela de acesso fica em `src/features/auth/view/LocalAccess.jsx`.
+- `src/shared/model/http.js` é o cliente Axios compartilhado por todas as integrações com a API. `apiRequest` aceita o contrato dos repositórios com `body`, e `axiosRequest` aceita opções do Axios, como `params` e `responseType` para downloads. Ambos usam a mesma URL base, aplicam o JWT e tratam cancelamento e mensagens de erro.
 - `src/ui/` reúne os controles compartilhados. Os tokens visuais ficam em `src/index.css`.
 
 ## Verificação

@@ -1,13 +1,10 @@
-# figma-make-app
+# Kawz Tattoo frontend
 
-JavaScript + React + Vite + CSS Modules project running inside Figma Make.
+JavaScript + React + Vite + CSS Modules application.
 
 ## Development Server
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
-
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+Start Vite with `npm run dev` from `frontend/` and open `http://localhost:8443`. Set `PORT` to use a different port.
 
 ## Project Structure
 
@@ -21,7 +18,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/index.css` - Global design-system tokens, font/base rules and Tailwind CSS v4 import
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.jsx`
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.js` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
+- `vite.config.js` - React and Tailwind CSS v4 plugins, `@` alias for `src`, and `/api/v1` development proxy
 - `jsconfig.json` - JavaScript editor configuration and path aliases
 - `.mise.toml` - Toolchain versions for Node.js
 
