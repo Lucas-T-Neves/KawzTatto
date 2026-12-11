@@ -1,3 +1,5 @@
+import axios from "axios"
+
 // Development requests use Vite's same-origin /api/v1 proxy. Production can
 // use an API origin (without /api/v1) or a same-origin proxy with "/".
 export const apiBaseUrl = import.meta.env?.DEV
@@ -39,39 +41,71 @@ export function messageForStatus(status, problem, token) {
   return statusMessages[status] || actionFailed
 }
 
-export async function apiRequest(path, { method = "GET", body, token, signal } = {}) {
-  const isMultipart = body instanceof FormData
-  let response
-  let text
+function readJson(data) {
+  return typeof data === "string" ? JSON.parse(data) : data
+}
+
+async function readProblem(data) {
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
-      method,
-      signal,
-      headers: {
-        Accept: "application/json, application/problem+json",
-        ...(body !== undefined && !isMultipart ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      ...(body !== undefined ? { body: isMultipart ? body : JSON.stringify(body) } : {}),
-    })
-    text = await response.text()
-  } catch (error) {
-    if (error?.name === "AbortError" || signal?.aborted) throw error
-    throw new Error("Não foi possível conectar ao sistema. Confira sua conexão e tente novamente.", { cause: error })
-  }
-  let result = null
-  try {
-    result = text ? JSON.parse(text) : null
+    return readJson(data instanceof Blob ? await data.text() : data)
   } catch {
-    if (response.ok) throw new Error("Recebemos uma resposta inesperada. Tente novamente.")
+    return null
   }
-  if (!response.ok) {
-    const error = new Error(messageForStatus(response.status, result, token))
-    error.status = response.status
-    throw error
+}
+
+export const axiosClient = axios.create({ baseURL: apiBaseUrl })
+
+export function createAxiosRequest(client = axiosClient) {
+  return async function axiosRequest(url, { token, headers, responseType = "text", ...config } = {}) {
+    let response
+    try {
+      response = await client.request({
+        ...config,
+        url,
+        responseType,
+        transformResponse: [(data) => data],
+        headers: {
+          Accept: "application/json, application/problem+json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...headers,
+          // Leave the multipart boundary to the browser.
+          ...(config.data instanceof FormData ? { "Content-Type": false } : {}),
+        },
+      })
+    } catch (failure) {
+      if (axios.isCancel(failure) || config.signal?.aborted) {
+        // ViewModels use the standard AbortError name to ignore stale requests.
+        throw new DOMException("Solicitação cancelada.", "AbortError")
+      }
+      if (!failure.response) {
+        throw new Error("Não foi possível conectar ao sistema. Confira sua conexão e tente novamente.", { cause: failure })
+      }
+      const { status, data } = failure.response
+      const error = new Error(messageForStatus(status, await readProblem(data), token), { cause: failure })
+      error.status = status
+      throw error
+    }
+
+    const { status, data } = response
+    if (status === 204) return null
+    if (data == null || data === "") {
+      if (config.method?.toUpperCase() === "DELETE") return null
+      throw new Error(actionFailed)
+    }
+    if (responseType === "blob") return data
+    try {
+      return readJson(data)
+    } catch (error) {
+      throw new Error("Recebemos uma resposta inesperada. Tente novamente.", { cause: error })
+    }
   }
-  if (!text && response.status !== 204 && method !== "DELETE") {
-    throw new Error(actionFailed)
-  }
-  return result
+}
+
+export const axiosRequest = createAxiosRequest()
+
+export async function apiRequest(path, { method = "GET", body, token, signal } = {}) {
+  const hasJsonBody = body !== undefined && !(body instanceof FormData)
+  const headers = hasJsonBody ? { "Content-Type": "application/json" } : undefined
+  const data = hasJsonBody ? JSON.stringify(body) : body
+  return axiosRequest(path, { method, data, token, signal, headers })
 }

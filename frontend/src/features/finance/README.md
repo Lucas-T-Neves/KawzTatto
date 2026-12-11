@@ -5,7 +5,7 @@
 - `model/financeDashboard.js` calcula totais, vencimentos, pendências e a série de seis meses a partir das movimentações já carregadas.
 - `viewmodel/useFinanceDashboardViewModel.js`: entrega essa projeção à View.
 - `viewmodel/useFinancePopover.js` usa o popover compartilhado para o seletor de mês.
-- `view/FinanceDashboard.jsx`: gráfico, pendências e tabela com consulta de detalhes dos registros existentes.
+- `view/FinanceView.jsx` reúne gráfico, pendências, tabela e a composição das ações no cabeçalho.
 - `view/MonthPicker.jsx`: seleção compacta de mês/ano no padrão dos controles de data e horário.
 - `view/FinanceActions.jsx` usa o [menu compartilhado](../../ui/README.md) para **Registrar pagamento** e **Registrar gasto**.
 - `view/Finance.module.css`: estilos locais baseados nos tokens globais do design system.

@@ -1,4 +1,4 @@
-import { axiosRequest } from "../../../shared/model/axiosRequest.js"
+import { axiosRequest } from "../../../shared/model/http.js"
 
 export async function getConversationUrl(clientId, token, signal, request = axiosRequest) {
   const conversation = await request(`/api/v1/clientes/${encodeURIComponent(clientId)}/conversa`, {

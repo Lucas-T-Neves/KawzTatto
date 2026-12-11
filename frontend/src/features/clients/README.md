@@ -2,6 +2,8 @@
 
 `model/ApiClientRepository.js` converte os dados do formulário para a API e adapta as respostas de clientes. `viewmodel/useApiClientsViewModel.js` controla a lista paginada, a ficha e as operações de cadastro, edição e exclusão.
 
+[`view/ClientDetailView.jsx`](view/ClientDetailView.jsx) compõe a ficha, suas abas e os cards de sessões, projetos, acompanhamentos e pagamentos. A [Workspace](../../views/Workspace.jsx) fornece os registros carregados e conecta as ações aos formulários e à navegação compartilhados.
+
 ## Conversa com o cliente
 
 - `model/conversationGateway.js` consulta `GET /api/v1/clientes/{id}/conversa` via Axios com o JWT e verifica a URL retornada.
