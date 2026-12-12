@@ -64,7 +64,7 @@ export default function ProjectDetailView({
           </div>
         }
       >
-        <div className={cssClass("grid grid-cols-1 md:grid-cols-[188px_1fr] gap-3 sm:gap-6 items-stretch min-h-0")}>
+        <div className={cssClass("grid grid-cols-1 md:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[248px_minmax(0,1fr)] gap-3 sm:gap-6 items-stretch min-h-0 min-[1025px]:flex-1 min-[1025px]:grid-rows-[minmax(0,1fr)]")}>
           <ProjectReferences key={project.id} projectId={project.id} projectName={project.name} token={token} />
           <div className={cssClass("order-1 md:order-2 flex flex-col gap-4 min-h-0 min-w-0 rounded-xl border border-[#F0DCC9]/20 bg-[#1F1E1B]/80 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.25)] md:border-0 md:bg-transparent md:p-0 md:shadow-none")}>
             <dl className={cssClass(tab === "Acompanhamento"

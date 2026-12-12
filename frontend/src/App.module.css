@@ -1546,6 +1546,217 @@ button:not(:where(.navigation *)):focus-visible {
   color: var(--text-primary);
 }
 
+.project-reference-preview {
+  position: relative;
+  border: var(--control-border-width) dashed color-mix(in srgb, var(--cor-borda) 45%, transparent);
+}
+
+.project-reference-main {
+  position: absolute;
+  inset: var(--space-md);
+  z-index: 1;
+  overflow: hidden;
+  border-radius: var(--corner-md);
+  cursor: zoom-in;
+}
+
+.project-reference-slide {
+  inline-size: 100%;
+  block-size: 100%;
+  background: var(--surface-bg);
+  object-fit: cover;
+}
+
+.project-reference-peek {
+  position: absolute;
+  inset-block: 10%;
+  inline-size: 48%;
+  block-size: 80%;
+  border-radius: var(--corner-md);
+  object-fit: cover;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.project-reference-peek[data-side="previous"] {
+  inset-inline-start: var(--space-md);
+}
+
+.project-reference-peek[data-side="next"] {
+  inset-inline-end: var(--space-md);
+}
+
+.project-reference-arrow,
+.project-reference-position {
+  position: absolute;
+  z-index: 2;
+  border-radius: var(--corner-md);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+}
+
+.project-reference-arrow {
+  inset-block-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-small-height);
+  block-size: var(--control-small-height);
+  border: var(--control-border-width) solid var(--cor-borda);
+  translate: 0 -50%;
+}
+
+.project-reference-arrow[data-side="previous"] {
+  inset-inline-start: var(--space-md);
+}
+
+.project-reference-arrow[data-side="next"] {
+  inset-inline-end: var(--space-md);
+}
+
+.project-reference-arrow[aria-disabled="true"] {
+  color: var(--text-secondary);
+}
+
+.project-reference-arrow[aria-disabled="false"]:hover {
+  background: var(--surface-hover);
+  cursor: pointer;
+}
+
+.project-reference-position {
+  inset-block-start: var(--space-md);
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding: var(--space-xs) var(--space-md);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-reference-slide[data-direction] {
+    animation: project-reference-slide-in 260ms ease-out;
+  }
+
+  .project-reference-slide[data-direction="previous"] {
+    --slide-offset: calc(-1 * var(--space-2xl));
+  }
+
+  .project-reference-slide[data-direction="next"] {
+    --slide-offset: var(--space-2xl);
+  }
+
+  @keyframes project-reference-slide-in {
+    from {
+      opacity: 0.45;
+      transform: translateX(var(--slide-offset));
+    }
+  }
+}
+
+.project-reference-action {
+  position: absolute;
+  z-index: 2;
+  inset-inline: var(--space-md);
+  inset-block-end: var(--space-md);
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--space-md));
+  margin-inline: auto;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--corner-md);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.project-reference-action:enabled {
+  cursor: pointer;
+}
+
+.project-reference-formats {
+  font-size: calc(var(--text-xs) - 1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-reference-preview :is(.project-reference-action, .project-reference-arrow) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .project-reference-preview:is(:hover, :has(:focus-visible)) :is(.project-reference-action, .project-reference-arrow) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.project-reference-lightbox {
+  --lightbox-padding: var(--space-2xl);
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: var(--lightbox-padding);
+  border: 0;
+  background: transparent;
+}
+
+.project-reference-lightbox[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+
+.project-reference-lightbox::backdrop {
+  background: var(--modal-scrim);
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+.project-reference-lightbox-frame {
+  --lightbox-controls-width: 0px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.project-reference-lightbox-frame:has(.project-reference-arrow) {
+  --lightbox-controls-width: calc(2 * (var(--control-small-height) + var(--space-md)));
+}
+
+.project-reference-lightbox-frame .project-reference-arrow {
+  position: static;
+  flex: none;
+  order: 1;
+  translate: none;
+}
+
+.project-reference-lightbox-frame .project-reference-arrow[data-side="previous"] {
+  order: -1;
+}
+
+.project-reference-lightbox-image {
+  max-inline-size: calc(100vw - 2 * var(--lightbox-padding) - var(--lightbox-controls-width));
+  max-block-size: calc(100dvh - 2 * var(--lightbox-padding));
+  object-fit: contain;
+}
+
+.project-reference-lightbox-close {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: var(--space-lg);
+  inset-inline-end: var(--space-lg);
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  border-radius: var(--corner-md);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 .project-image-field {
   grid-column: 1 / -1;
   display: flex;
@@ -1637,8 +1848,7 @@ button:not(:where(.navigation *)):focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 0.75fr) minmax(0, 1.05fr) minmax(0, 1.05fr);
   grid-template-areas: "general sessions" "general sessions" "general budget" "general budget" "finance contracts" "finance contracts";
-  row-gap: var(--space-md);
-  column-gap: var(--space-xl);
+  gap: var(--space-xl);
   overflow: hidden;
   align-content: stretch;
 }
@@ -1838,7 +2048,7 @@ button:not(:where(.navigation *)):focus-visible {
 .workspace.page-projetos.has-context .project-info-card {
   background: #342B24;
   border-radius: var(--corner-lg);
-  padding: 16px 16px 12px;
+  padding: var(--space-xl);
   width: 100%;
   display: flex;
   flex-direction: column;

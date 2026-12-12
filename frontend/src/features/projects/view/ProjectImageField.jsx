@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { cssClass } from "../../../styles/classes.js"
 import { Button, InputField } from "../../../ui/index.jsx"
 import { ImagePlus } from "lucide-react"
-import { projectImageAccept, validateProjectImage } from "../model/ImageRepository.js"
+import { projectImageAccept, projectImageHint, validateProjectImage } from "../model/ImageRepository.js"
 
 export default function ProjectImageField({ file, onSelect, disabled }) {
   const [preview, setPreview] = useState("")
@@ -35,7 +35,7 @@ export default function ProjectImageField({ file, onSelect, disabled }) {
         accept={projectImageAccept}
         disabled={disabled}
         onInput={selectFile}
-        description="Opcional. JPG, PNG, WebP ou GIF de até 10 MB."
+        description={`Opcional. ${projectImageHint}`}
         prefix={<ImagePlus className={cssClass("control-icon")} />}
       />
       {error && <p className={cssClass("field-error")} role="alert">{error}</p>}

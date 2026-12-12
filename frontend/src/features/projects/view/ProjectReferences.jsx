@@ -1,14 +1,15 @@
 import { useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Plus } from "lucide-react"
+import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react"
 import { cssClass } from "../../../styles/classes.js"
-import { Button, Modal } from "../../../ui/index.jsx"
-import { projectImageAccept } from "../model/ImageRepository.js"
+import { Button } from "../../../ui/index.jsx"
+import { projectImageAccept, projectImageHint } from "../model/ImageRepository.js"
 import useProjectImageViewModel from "../viewmodel/useProjectImageViewModel.js"
 
 export default function ProjectReferences({ projectId, projectName, token }) {
   const input = useRef(null)
-  const [lightbox, setLightbox] = useState(null)
+  const lightbox = useRef(null)
+  const [slide, setSlide] = useState(null)
   const { images, selected, select, loading, uploading, loadError, uploadError, clearUploadError, retry, upload } =
     useProjectImageViewModel(projectId, token)
   const chooseFile = () => input.current?.click()
@@ -20,6 +21,49 @@ export default function ProjectReferences({ projectId, projectName, token }) {
   const label = selected?.nome || `Referência de ${projectName}`
   const canUpload = !loading && !uploading && !loadError
   const error = loadError || uploadError
+  const currentIndex = images.findIndex(({ id }) => id === selected?.id)
+  const previous = images[currentIndex - 1]
+  const next = images[currentIndex + 1]
+  const goTo = (image, direction) => {
+    if (!image) return
+    setSlide({ id: image.id, direction })
+    select(image.id)
+  }
+  const handleLightboxKey = (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault()
+      goTo(previous, "previous")
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault()
+      goTo(next, "next")
+    }
+  }
+  const arrows = (
+    <>
+      <button
+        type="button"
+        className={cssClass("project-reference-arrow")}
+        data-side="previous"
+        aria-label="Imagem anterior"
+        aria-disabled={!previous}
+        onClick={() => goTo(previous, "previous")}
+      >
+        <ChevronLeft className={cssClass("control-icon")} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={cssClass("project-reference-arrow")}
+        data-side="next"
+        aria-label="Próxima imagem"
+        aria-disabled={!next}
+        onClick={() => goTo(next, "next")}
+      >
+        <ChevronRight className={cssClass("control-icon")} aria-hidden="true" />
+      </button>
+    </>
+  )
+  const position = `Imagem ${currentIndex + 1} de ${images.length}`
 
   return (
     <div className={cssClass("order-2 md:order-1 min-h-0 w-full rounded-xl border border-[#F0DCC9]/20 bg-[#1F1E1B]/80 p-3 md:border-0 md:bg-transparent md:p-0")}>
@@ -31,51 +75,57 @@ export default function ProjectReferences({ projectId, projectName, token }) {
         onChange={handleFile}
         disabled={!canUpload}
       />
-      <div className={cssClass("w-full max-w-[220px] mx-auto aspect-[4/5] rounded-xl overflow-hidden md:max-w-none md:aspect-auto md:h-[clamp(280px,42vh,390px)]")}>
+      <div
+        className={cssClass("project-reference-preview w-full max-w-[240px] mx-auto aspect-[4/5] rounded-xl overflow-hidden md:max-w-none md:aspect-auto md:h-[clamp(270px,44vh,370px)] min-[1025px]:max-h-full")}
+        role={selected ? "group" : undefined}
+        aria-label={selected ? "Imagens de referência" : undefined}
+      >
+        {previous && <img className={cssClass("project-reference-peek")} data-side="previous" src={previous.url} alt="" aria-hidden="true" />}
+        {next && <img className={cssClass("project-reference-peek")} data-side="next" src={next.url} alt="" aria-hidden="true" />}
         {selected ? (
           <button
             type="button"
             aria-label="Ampliar imagem"
-            onClick={() => setLightbox(selected)}
-            className={cssClass("block w-full h-full bg-[#262522] cursor-zoom-in")}
+            onClick={() => lightbox.current?.showModal()}
+            className={cssClass("project-reference-main")}
           >
-            <img src={selected.url} alt={label} className={cssClass("w-full h-full object-contain")} />
+            <img
+              key={selected.id}
+              src={selected.url}
+              alt={label}
+              className={cssClass("project-reference-slide")}
+              data-direction={slide?.id === selected.id ? slide.direction : undefined}
+            />
           </button>
         ) : (
           <button
             type="button"
             onClick={chooseFile}
             disabled={!canUpload}
-            className={cssClass("w-full h-full flex flex-col items-center justify-center gap-2 border border-dashed border-[#F0DCC9]/25 bg-white/[0.03] enabled:hover:bg-white/[0.06] text-[#F0DCC9]/70")}
+            className={cssClass("w-full h-full flex flex-col items-center justify-center gap-2 bg-white/[0.03] enabled:hover:bg-white/[0.06] text-[#F0DCC9]/70")}
           >
-            {canUpload && <Plus className={cssClass("h-6 w-6")} />}
+            {canUpload && <Plus className={cssClass("h-6 w-6")} aria-hidden="true" />}
             <span aria-live="polite">{loading ? "Carregando referências…" :
               uploading ? "Enviando imagem…" : loadError ? "Referências indisponíveis" :
               "Adicionar referência"}</span>
+            {canUpload && <span className={cssClass("project-reference-formats")}>{projectImageHint}</span>}
           </button>
         )}
+        {selected && (
+          <button type="button" className={cssClass("project-reference-action")} onClick={chooseFile} disabled={!canUpload}>
+            <span aria-live="polite">{uploading ? "Enviando imagem…" : "Adicionar imagem"}</span>
+          </button>
+        )}
+        {selected && (
+          <>
+            {arrows}
+            <span className={cssClass("project-reference-position")} role="status">
+              <span className={cssClass("sr-only")}>{position}</span>
+              <span aria-hidden="true">{currentIndex + 1} / {images.length}</span>
+            </span>
+          </>
+        )}
       </div>
-      {images.length > 1 && (
-        <div className={cssClass("flex flex-wrap gap-2 mt-2")} role="group" aria-label="Referências do projeto">
-          {images.map((image, index) => (
-            <button
-              key={image.id}
-              type="button"
-              aria-label={`Referência ${index + 1}${image.nome ? `: ${image.nome}` : ""}`}
-              aria-pressed={image.id === selected?.id}
-              onClick={() => select(image.id)}
-              className={cssClass("h-10 w-10 overflow-hidden rounded border border-transparent aria-pressed:border-[#F0DCC9]")}
-            >
-              <img src={image.url} alt="" loading="lazy" className={cssClass("w-full h-full object-cover")} />
-            </button>
-          ))}
-        </div>
-      )}
-      {selected && (
-        <Button type="button" variant="subtle" onClick={chooseFile} disabled={!canUpload}>
-          <span aria-live="polite">{uploading ? "Enviando imagem…" : "Adicionar referência"}</span>
-        </Button>
-      )}
       {error && createPortal(
         <div className={cssClass("feedback-toast")}>
           <div className={cssClass("feedback gap-3")}>
@@ -90,20 +140,31 @@ export default function ProjectReferences({ projectId, projectName, token }) {
         </div>,
         document.body,
       )}
-      <Modal
-        isOpen={!!lightbox}
-        onClose={() => setLightbox(null)}
-        title={lightbox?.nome || "Imagem de referência"}
-        size="large"
+      <dialog
+        ref={lightbox}
+        className={cssClass("project-reference-lightbox")}
+        aria-label="Imagem de referência ampliada"
+        onKeyDown={handleLightboxKey}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close()
+        }}
       >
-        {lightbox && (
-          <img
-            src={lightbox.url}
-            alt={lightbox.nome || `Referência de ${projectName}`}
-            className={cssClass("max-h-[75vh] w-full object-contain")}
-          />
-        )}
-      </Modal>
+        <button
+          type="button"
+          className={cssClass("project-reference-lightbox-close")}
+          aria-label="Fechar imagem ampliada"
+          onClick={() => lightbox.current?.close()}
+        >
+          <X className={cssClass("control-icon")} aria-hidden="true" />
+        </button>
+        <div className={cssClass("project-reference-lightbox-frame")}>
+          {selected && (
+            <img src={selected.url} alt={label} className={cssClass("project-reference-lightbox-image")} />
+          )}
+          {images.length > 1 && arrows}
+        </div>
+        <span className={cssClass("sr-only")} role="status">{selected && position}</span>
+      </dialog>
     </div>
   )
 }

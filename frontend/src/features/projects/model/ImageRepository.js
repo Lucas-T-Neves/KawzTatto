@@ -1,13 +1,16 @@
 import { axiosRequest, createAxiosRequest } from "../../../shared/model/http.js"
 
 const supportedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+const projectImageFormats = "JPG, PNG, WebP ou GIF"
+const mismatchedFormatDetail = "O conteúdo do arquivo não corresponde ao formato informado"
 export const projectImageAccept = supportedImageTypes.join(",")
+export const projectImageHint = `${projectImageFormats} de até 10 MB.`
 
 export function validateProjectImage(file) {
   if (file.size === 0) return "O arquivo está vazio. Escolha outra imagem."
   if (file.size > 10 * 1024 * 1024) return "Escolha uma imagem de até 10 MB."
   if (file.type && !supportedImageTypes.includes(file.type)) {
-    return "Escolha uma imagem JPG, PNG, WebP ou GIF."
+    return `Escolha uma imagem ${projectImageFormats}.`
   }
   return ""
 }
@@ -34,6 +37,11 @@ export class ApiImageRepository {
       method: "POST",
       data,
       token,
+    }).catch((error) => {
+      if (error.status === 422 && error.message === mismatchedFormatDetail) {
+        error.message = `A imagem não está no formato indicado. Abra a imagem em um editor e salve uma nova cópia em ${projectImageFormats}.`
+      }
+      throw error
     })
     if (!image?.id || !image.url) {
       throw new Error("Não foi possível confirmar o envio. Confira as referências antes de tentar novamente.")

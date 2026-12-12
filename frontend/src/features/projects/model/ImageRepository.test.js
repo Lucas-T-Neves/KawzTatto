@@ -50,3 +50,20 @@ test("Axios maps an image upload 502 to the shared user-facing error", async () 
     message: /temporariamente indisponível/,
   })
 })
+
+test("An image with mismatched content tells the user how to save a supported copy", async () => {
+  const repository = new ApiImageRepository(axios.create({
+    adapter: "fetch",
+    baseURL: "https://example.test",
+    env: { fetch: async () => Response.json({
+      type: "https://kawz-tattoo-api.local/erros/regra-violada",
+      detail: "O conteúdo do arquivo não corresponde ao formato informado",
+    }, { status: 422 }) },
+  }))
+  const file = new File(["image"], "referencia.png", { type: "image/png" })
+
+  await assert.rejects(repository.upload(42, file, "token"), {
+    status: 422,
+    message: /salve uma nova cópia em JPG, PNG, WebP ou GIF/,
+  })
+})
