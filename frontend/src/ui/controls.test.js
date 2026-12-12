@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert"
-import { test, beforeEach, afterEach } from "node:test"
+import { test } from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
@@ -24,30 +24,6 @@ import FinanceActions from "../features/finance/view/FinanceActions.jsx"
 
 const render = (component, props, ...children) =>
   renderToStaticMarkup(createElement(component, props, ...children))
-let previousWindow
-let previousStorage
-beforeEach(() => {
-  previousWindow = globalThis.window
-  previousStorage = globalThis.localStorage
-  const memory = new Map()
-  const storage = {
-    getItem: (key) => memory.get(key) ?? null,
-    setItem: (key, value) => {
-      memory.set(key, value)
-    },
-    removeItem: (key) => {
-      memory.delete(key)
-    },
-  }
-  globalThis.localStorage = storage
-  globalThis.window = { localStorage: storage }
-})
-afterEach(() => {
-  if (previousWindow === undefined) delete globalThis.window
-  else globalThis.window = previousWindow
-  if (previousStorage === undefined) delete globalThis.localStorage
-  else globalThis.localStorage = previousStorage
-})
 
 test("local buttons preserve events, content wrappers and explicit form behavior", () => {
   const onClick = () => {}

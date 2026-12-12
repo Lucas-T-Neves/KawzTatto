@@ -126,6 +126,22 @@ test("save de atividade mantém endpoint de atividades", async (t) => {
   })
 })
 
+test("ao confirmar uma sessão, o repositório repassa a recusa da API", async (t) => {
+  const detail = "Registre o pagamento do sinal antes de confirmar a sessão."
+  mockAxios(t, (url, options) => {
+    assert.equal(url, "/api/v1/sessoes")
+    assert.equal(options.method, "POST")
+    assert.equal(JSON.parse(options.body).statusSessao, "Confirmada")
+    return Response.json({
+      type: "https://kawz-tattoo-api.local/erros/regra-violada", detail,
+    }, { status: 422 })
+  })
+  const repository = new ApiAgendaRepository("token", 1)
+  await assert.rejects(repository.save({
+    kind: "Sessão", projectId: "3", status: "Confirmada", date: "2026-10-25", start: "10:00",
+  }), { status: 422, message: detail })
+})
+
 test("helpers de agenda mapeiam sessão e atividade corretamente", () => {
   assert.equal(toApiSession({ projectId: "1", date: "2026-10-26", start: "09:00" }).projetoId, 1)
   assert.equal(fromApiSession({ id: 2, projetoId: 3, dataHorario: "2026-10-26T09:00:00" }).kind, "Sessão")

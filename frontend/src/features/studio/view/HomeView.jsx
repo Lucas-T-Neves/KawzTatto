@@ -17,7 +17,7 @@ export default function HomeView({
     Agenda: agenda.activities,
     Financeiro: transactions,
     Acompanhamentos: followUps.entries,
-  }, { includeSessionReminders: false })
+  })
   const alertSources = [followUps, agenda, projects]
   const alertError = alertSources.find((source) => source.listState === "error" && source.loadError)?.loadError
   const alertsLoading = alertSources.some((source) => source.listState === "loading")

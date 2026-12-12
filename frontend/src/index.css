@@ -10,7 +10,6 @@
   --leading-tight: 1.25;
   --leading-normal: 1.5;
   --tracking-wider: .05em;
-  --tracking-widest: .1em;
   --space-xs: 4px;
   --space-sm: 6px;
   --space-md: 8px;
@@ -36,7 +35,6 @@
   --text-lg: calc(18px - var(--font-size-reduction));
   --text-xl: calc(20px - var(--font-size-reduction));
   --text-2xl: calc(24px - var(--font-size-reduction));
-  --text-heading: var(--text-xl);
   --month-event-height: calc(var(--text-xs) * 1.25 + var(--space-xs) * 2);
   --cor-destaque: #D9381E;
   --cor-fundo: #262522;
@@ -46,16 +44,12 @@
   --cor-card: #734D2C;
   --brand-primary: var(--cor-destaque);
   --brand-hover: #8C2020;
-  --brand-tertiary: var(--cor-fundo);
   --surface-bg: color-mix(in srgb, var(--cor-card) 18%, var(--cor-fundo));
-  --surface-secondary-bg: var(--surface-bg);
-  --surface-dark: var(--cor-fundo);
   --input-bg: var(--cor-fundo);
   --text-primary: var(--cor-texto-principal);
   --text-secondary: var(--cor-borda);
   --text-tertiary: var(--cor-suporte);
   --border-primary: color-mix(in srgb, var(--cor-borda) 24%, transparent);
-  --border-secondary: var(--border-primary);
   --on-brand: var(--cor-texto-principal);
   --glass-bg: color-mix(in srgb, var(--surface-bg) 86%, transparent);
   --glass-highlight: color-mix(in srgb, var(--cor-texto-principal) 7%, transparent);
@@ -94,31 +88,12 @@ body {
   font-size: var(--text-base);
 }
 
-.text-label-sm,
-.text-input-sm {
+.text-label-sm {
   font-size: var(--text-sm);
 }
 
-.text-label,
-.text-input {
-  font-size: var(--text-base);
-}
-
-.text-heading,
-.text-caption {
+.text-heading {
   font-size: var(--text-xl);
-}
-
-.text-title {
-  font-size: var(--text-2xl);
-}
-
-.text-video-title {
-  font-size: var(--text-xs);
-}
-
-.text-text-secondary {
-  color: var(--text-secondary);
 }
 
 main {
@@ -143,11 +118,7 @@ main {
 :root,
 :root.dark {
   --surface-hover: color-mix(in srgb, var(--cor-card) 42%, var(--cor-fundo));
-  --bg-hover: var(--surface-hover);
-  --bg-faint: var(--input-bg);
-  --bg-subtle: var(--input-bg);
   --border-selected: var(--cor-suporte);
-  --scroll-track: var(--cor-fundo);
   --scroll-thumb: color-mix(in srgb, var(--cor-card) 38%, var(--cor-fundo));
   --scroll-thumb-hover: color-mix(in srgb, var(--cor-card) 65%, var(--cor-fundo));
   --calendar-hour-height: calc(var(--space-2xl) * 3.5);

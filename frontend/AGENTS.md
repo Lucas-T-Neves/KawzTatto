@@ -25,11 +25,14 @@ This is the canonical project structure. Start with task-relevant files below. O
 ## Dependencies
 
 - Runtime: React 19 and React DOM 19
+- Icons: `lucide-react`
 - Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
 - Build tooling: Vite 8 and `@vitejs/plugin-react`
 - Formatting: oxfmt
 
 ## Styling
+
+Preserve the MVVM architecture, local data, login flow and accessible controls. Use native popovers for selectors and native `dialog` elements for modals with browser-managed focus. Do not introduce a third-party component kit.
 
 This project uses **CSS Modules** for application styles. Use `src/App.module.css` and resolve its class names through `cssClass` from `src/styles/classes.js`. For DOM queries, use `classSelector` to resolve module class names rather than hardcoded selectors. Global utility names are passed through unchanged. Reuse local React primitives from `src/ui/index.jsx`.
 
@@ -37,8 +40,10 @@ Tailwind CSS v4 remains installed for the existing global reset and utilities vi
 
 ## Verification
 
+- Browser tests with an isolated simulated API: `npm run test:e2e` (see README for browser setup).
+
 - Production build: `npm run build`
-- Local data and auth tests: `node --test src/features/studio/model/*.test.js src/features/auth/model/*.test.js`
+- Model and API tests: `node --test "src/features/**/*.test.js" "src/styles/*.test.js"`
 - Local UI rendering tests: `npm run test:ui` (HTML rendering only, not browser layout or interaction)
 - The application source uses `.js` and `.jsx`, not TypeScript.
 

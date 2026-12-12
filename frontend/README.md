@@ -56,6 +56,26 @@ npm run build
 
 Os testes usam respostas simuladas e renderização estática de HTML. A abertura do WhatsApp e os fluxos de arquivo com APITemplate e Cloudinary precisam de uma verificação no navegador com a API em execução.
 
+### Testes de navegador com Playwright
+
+Depois de `npm ci`, execute `npm run test:e2e` na pasta `frontend/`. Para acompanhar as ações no navegador, use `npm run test:e2e:headed`. No Windows, a configuração usa o Edge quando detectado no caminho padrão. Nos demais ambientes, instale o Chromium uma vez com `npx playwright install chromium`.
+
+O Playwright inicia e encerra um Vite separado em `127.0.0.1:18445`. Deixe essa porta livre. Cada teste recebe dados fictícios em memória e intercepta as chamadas HTTP da aplicação. Não é preciso iniciar o backend.
+
+Os cenários em `tests/e2e/app.spec.js` verificam fluxos da interface. A simulação em `tests/e2e/fixture.js` fornece respostas para conflitos de agenda, imagens e documentos. A persistência no banco, a detecção de conflitos pelo servidor e o conteúdo de PDFs reais exigem testes de integração separados.
+
+Se um teste falhar, use `npx playwright show-trace caminho/do/trace.zip` com o caminho indicado pelo Playwright.
+
+### Integração com o Spring Boot
+
+Execute `npm run test:integration` ou `npm run test:integration:headed` na pasta `frontend/`. Use o mesmo navegador da suíte Playwright e JDK 21. Configure `JAVA_HOME` se necessário. Sem essa variável, a suíte procura o JDK 21 em `~/.jdks` e depois usa o Java disponível no sistema. Na primeira execução, o Maven Wrapper pode precisar baixar dependências.
+
+Deixe livres as portas locais 18081 (API) e 18446 (Vite). O Playwright inicia e encerra os dois processos. Os testes usam a API real por meio do proxy do Vite e criam contas fictícias em um H2 em memória. O banco dura apenas enquanto a API de teste estiver rodando. Sair e entrar novamente verifica a persistência entre sessões, sem testar reinicializações do servidor.
+
+A configuração de integração fornece um segredo JWT temporário e desliga as credenciais de Nylas, Cloudinary e APITemplate. A suíte não valida esses provedores.
+
+O cenário `diagnóstico` compara o comportamento real com duas restrições da antiga demonstração. Ele espera HTTP 409 ou 422 ao confirmar uma sessão sem sinal pago ou criar eventos sobrepostos. Se o servidor aceitar essas operações, o diagnóstico falha e o comando retorna código 1. Essas expectativas ainda dependem de uma decisão de negócio. Para repetir apenas os quatro fluxos principais, execute `npm run test:integration -- --grep-invert diagnóstico`.
+
 ## Documentação por módulo
 
 - [Clientes e WhatsApp](src/features/clients/README.md)

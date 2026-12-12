@@ -21,7 +21,6 @@ import AgendaView from "../features/agenda/view/AgendaView.jsx"
 import ProjectDetailView from "../features/projects/view/ProjectDetailView.jsx"
 import {
   ArrowLeft,
-  Plus,
 } from "lucide-react"
 import FinanceView, { FinanceViewActions } from "../features/finance/view/FinanceView.jsx"
 import ClientDetailView from "../features/clients/view/ClientDetailView.jsx"

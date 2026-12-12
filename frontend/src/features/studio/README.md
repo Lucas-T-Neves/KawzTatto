@@ -9,9 +9,10 @@
 ## Modelos compartilhados
 
 - `model/formConfiguration.js` define campos, etapas e validação dos formulários.
-- `model/studioDashboard.js` contém projeções auxiliares usadas na tela inicial e no fluxo local legado.
-- `LocalStudioRepository.js` e `useStudioViewModel.js` mantêm o fluxo legado de armazenamento local. A área autenticada carrega seus registros da API.
+- `model/studioDashboard.js` organiza os dados da API para a tela inicial.
 
 ## Testes
+
+O fluxo da API não usa as validações do antigo modo de demonstração. O simulador local rejeitava intervalos sobrepostos e confirmações sem sinal pago. Essas duas restrições não foram identificadas nos serviços atuais de agenda. Os testes de respostas 409 e 422 verificam como o frontend informa a recusa da API. A aplicação dessas regras pelo servidor exigiria validação própria no backend.
 
 Na pasta `frontend/`, execute `node --test "src/features/studio/model/*.test.js"`. Consulte o [README do frontend](../../../README.md) para a suíte completa.

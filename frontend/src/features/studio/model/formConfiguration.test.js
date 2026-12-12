@@ -5,7 +5,6 @@ import {
   clientPreferenceFields,
   getFormSteps,
   projectFormSections,
-  recordNameFor,
   stepForSection,
   validateForm,
   validateFormStep,
@@ -29,20 +28,10 @@ test("client data keeps personal/contact fields and preference notes", () => {
   )
 })
 
-test("follow-ups have a date and generate a name without a description input", () => {
+test("follow-ups have a date without a description input", () => {
   const keys = visibleFormFields("Acompanhamentos", {}, "")
   assert.ok(keys.includes("date"))
   assert.ok(!keys.includes("name"))
-  assert.equal(
-    recordNameFor("Acompanhamentos", { type: "Pós-tatuagem" }, {
-      clientName: "Ana",
-    }),
-    "Pós-tatuagem Ana",
-  )
-  assert.equal(
-    recordNameFor("Acompanhamentos", { id: "old", name: "Contato existente" }),
-    "Contato existente",
-  )
 })
 
 test("session forms omit activity choice and charged amount but keep scheduling and project", () => {
@@ -64,20 +53,10 @@ test("project forms omit accepted proposal, difficulty, notes and payment method
     assert.ok(all.includes(key), key)
 })
 
-test("payment forms omit session selection without affecting payment naming", () => {
+test("payment forms omit session selection", () => {
   const keys = visibleFormFields("Financeiro", { kind: "Receita" }, "")
   assert.ok(!keys.includes("sessionId"))
   assert.ok(keys.includes("projectId"))
-  assert.equal(
-    recordNameFor("Financeiro", { kind: "Receita", type: "Sinal" }, {
-      projectName: "Lua",
-    }),
-    "Sinal Lua",
-  )
-  assert.equal(
-    recordNameFor("Financeiro", { kind: "Despesa", name: "Material" }),
-    "Material",
-  )
 })
 
 test("stepper configuration maps sections and keeps final action in last step", () => {
