@@ -78,6 +78,7 @@ export function InputField({
   description,
   prefix,
   suffix,
+  suffixInteractive = false,
   disabled,
   className,
   id,
@@ -101,7 +102,9 @@ export function InputField({
             {label}
           </label>
         )}
-        <div className={styles.controlFrame}>
+        <div
+          className={styles.controlFrame}
+        >
           {prefix && (
             <span className={styles.fieldAdornment} aria-hidden="true">
               {prefix}
@@ -118,7 +121,13 @@ export function InputField({
             onChange={(event) => onChange?.(event.target.value)}
           />
           {suffix && (
-            <span className={styles.fieldAdornment} aria-hidden="true">
+            <span
+              className={classes(
+                styles.fieldAdornment,
+                suffixInteractive && styles.fieldAdornmentInteractive,
+              )}
+              {...(suffixInteractive ? {} : { "aria-hidden": "true" })}
+            >
               {suffix}
             </span>
           )}
@@ -304,10 +313,12 @@ export function Modal({
   isOpen,
   onClose,
   title,
+  headerContent,
   children,
   footer,
   size = "medium",
   className,
+  lockBodyScroll = false,
 }) {
   const dialog = useRef(null)
   const titleId = useId()
@@ -338,24 +349,41 @@ export function Modal({
     >
       {isOpen && (
         <section className={classes(styles.modalPanel, className)}>
-          <div className={styles.modalHeader}>
-            <div
-              id={titleId}
-              role="heading"
-              aria-level={2}
-              className={styles.modalTitle}
-            >
-              {title}
+          <div
+            className={classes(
+              styles.modalHeader,
+              headerContent && styles.modalHeaderWithContent,
+            )}
+          >
+            <div className={styles.modalHeaderMain}>
+              <div
+                id={titleId}
+                role="heading"
+                aria-level={2}
+                className={styles.modalTitle}
+              >
+                {title}
+              </div>
+              <IconButton
+                variant="subtle"
+                size="small"
+                aria-label="Fechar janela"
+                onClick={onClose}
+                icon={<X className={styles.controlIcon} />}
+              />
             </div>
-            <IconButton
-              variant="subtle"
-              size="small"
-              aria-label="Fechar janela"
-              onClick={onClose}
-              icon={<X className={styles.controlIcon} />}
-            />
+            {headerContent && (
+              <div className={styles.modalHeaderContent}>{headerContent}</div>
+            )}
           </div>
-          <div className={styles.modalBody}>{children}</div>
+          <div
+            className={classes(
+              styles.modalBody,
+              lockBodyScroll && styles.modalBodyLocked,
+            )}
+          >
+            {children}
+          </div>
           {footer && <div className={styles.modalFooter}>{footer}</div>}
         </section>
       )}

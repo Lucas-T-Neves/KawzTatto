@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -122,7 +123,7 @@ public class AnamneseService {
         dados.put("saude", jsonMap(value.getSaudeJson()));
         dados.put("data_assinatura", value.getDataAssinatura());
         dados.put("assinatura_url", value.getAssinaturaUrl());
-        dados.put("procedimento", jsonMap(value.getProcedimentoJson()));
+        dados.put("procedimento", procedimentoParaPdf(value));
         Map<String, Object> sessaoDados = new LinkedHashMap<>();
         sessaoDados.put("id", value.getSessao().getId());
         sessaoDados.put("data_horario", value.getSessao().getDataHorario());
@@ -130,6 +131,8 @@ public class AnamneseService {
         Map<String, Object> projetoDados = new LinkedHashMap<>();
         projetoDados.put("id", value.getSessao().getProjeto().getId());
         dados.put("projeto", projetoDados);
+        dados.replaceAll((chave, valor) ->
+                (valor == null  ? "" : valor));
         ApiTemplateClient.PdfGerado pdf = apiTemplate.gerarAnamnese(dados);
         value.registrarPdf(pdf.downloadUrl(), pdf.transactionRef());
         return AnamneseMapper.toResponse(value, json);
@@ -175,7 +178,18 @@ public class AnamneseService {
     }
 
     private String first(String current, String fallback) { return current == null || current.isBlank() ? fallback : current; }
-    private Map<?, ?> jsonMap(String value) {
+    private Map<String, Object> procedimentoParaPdf(Anamnese value) {
+        Map<String, Object> procedimento = new LinkedHashMap<>();
+        procedimento.putAll(jsonMap(value.getProcedimentoJson()));
+        var sessao = value.getSessao();
+        var caracteristicas = sessao.getProjeto().getCaracteristicas();
+        procedimento.put("local", caracteristicas == null ? "" : first(caracteristicas.getLocalizacaoCorpo(), ""));
+        procedimento.put("data", sessao.getDataHorario() == null
+                ? ""
+                : sessao.getDataHorario().toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        return procedimento;
+    }
+    private Map<String, Object> jsonMap(String value) {
         if (value == null || value.isBlank()) return Map.of();
         try { return json.readValue(value, Map.class); } catch (Exception ex) { return Map.of(); }
     }

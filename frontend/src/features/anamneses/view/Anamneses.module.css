@@ -1,0 +1,3 @@
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-xs); }
+.fileName { overflow-wrap:anywhere; }
+.dialogContent { display:grid; gap:var(--space-lg); }

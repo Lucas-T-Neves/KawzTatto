@@ -72,14 +72,15 @@ export default function useApiProjectsViewModel(token, profile, enabled, selecte
     return () => controller.abort()
   }, [enabled, repository, pageIndex, selected, version])
 
-  const save = async (form) => {
+  const save = async (form, file) => {
     setSaving(true)
     setError("")
     try {
-      const saved = fromApiProject(await repository.save(form))
+      const { project, imageError } = await repository.saveWithReference(form, file)
+      const saved = fromApiProject(project)
       setProject(saved)
       reload()
-      return saved
+      return { project: saved, imageError }
     } catch (failure) {
       setError(failure.message)
       throw failure

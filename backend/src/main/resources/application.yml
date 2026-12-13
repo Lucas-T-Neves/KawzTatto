@@ -1,0 +1,36 @@
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 110MB
+kawz:
+  jwt:
+    validade-minutos: 480
+    # Substitua pelo segredo privado compartilhado antes de usar a aplicação.
+    segredo: kawz-tattoo-change-this-secret-before-use-0123456789
+  estudio:
+    nome: Kawz Tattoo
+    documento:
+  cors:
+    origens:
+
+  # Preencha as credenciais neste arquivo privado antes de distribuir a aplicação.
+  # O APITemplate permanece exclusivo da geração de PDF da anamnese.
+  integracoes:
+    apitemplate:
+      base-url: https://rest.apitemplate.io
+      api-key: 030cNTkyNzc6NTY1NTQ6YlRiNmw5b0RJRWFXSzJ4Wg=
+      # ID do template usado exclusivamente para PDF da anamnese.
+      template-id: 0b577b297cdea92e
+    cloudinary:
+      cloud-name: mcyzthj7
+      api-key: 574587742246359
+      api-secret: aONSzW41UPeBucVEiyJv7QazrmM
+      pasta: kawz_tatto_studio
+    nylas:
+      base-url: https://api.us.nylas.com
+      api-key: nyk_v0_dKpC5qsrM7oUk9ZmD7f0Ng7h6hAFOPfeXq67I3GXFCkEzvFSS89ePk8X8xgFOl6j
+      grant-id: c03e7a86-5178-4325-944b-edbb8e14db9b
+      calendar-id: primary
+      fuso: America/Sao_Paulo
+      duracao-horas: 3

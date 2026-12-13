@@ -1,11 +1,13 @@
-# Conversa do cliente — integração futura
+# Clientes e WhatsApp
 
-- `model/conversationGateway.js` é um adaptador mockado, sem navegação ou chamadas de rede.
-- `viewmodel/useConversationViewModel.js` controla a ação, carregamento e feedback.
-- `view/ConversationButton.jsx` renderiza um botão React local na ficha do cliente.
+`model/ApiClientRepository.js` converte os dados do formulário para a API e adapta as respostas de clientes. `viewmodel/useApiClientsViewModel.js` controla a lista paginada, a ficha e as operações de cadastro, edição e exclusão.
 
-O contrato `openConversation({ clientId, phone, conversationUrl })` retorna `{ connected, message }`.
-O mock retorna `connected: false` e avisa que a integração ainda não está conectada. Não envia dados do cliente.
-Para integrar uma API externa, substitua o adaptador; o botão e seu ViewModel continuam usando o mesmo contrato.
+[`view/ClientDetailView.jsx`](view/ClientDetailView.jsx) compõe a ficha, suas abas e os cards de sessões, projetos, acompanhamentos e pagamentos. A [Workspace](../../views/Workspace.jsx) fornece os registros carregados e conecta as ações aos formulários e à navegação compartilhados.
 
-A composição dos formulários fica em `features/studio/model/formConfiguration.js`, incluindo as divisões de Dados pessoais e Preferências.
+## Conversa com o cliente
+
+- `model/conversationGateway.js` consulta `GET /api/v1/clientes/{id}/conversa` via Axios com o JWT e verifica a URL retornada.
+- `viewmodel/useConversationViewModel.js` carrega o destino ao abrir a ficha e atualiza a consulta se o cadastro mudar.
+- `view/ConversationButton.jsx` abre o destino em uma nova aba. Quando o backend indica que não há conversa configurada, orienta cadastrar um telefone com DDD.
+
+O cadastro tem o campo **Telefone / WhatsApp**. O backend prioriza esse número e usa `linkConversa` como alternativa quando houver um link salvo. O formulário preserva esse valor em edições de clientes existentes. A composição de Dados pessoais e Preferências fica em [`formConfiguration.js`](../studio/model/formConfiguration.js).

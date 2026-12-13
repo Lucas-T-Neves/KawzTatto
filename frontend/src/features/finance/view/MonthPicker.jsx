@@ -3,6 +3,7 @@ import { Button, IconButton } from "../../../ui/index.jsx"
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import useFinancePopover from "../viewmodel/useFinancePopover.js"
 import styles from "./Finance.module.css"
+import popoverStyles from "../../../ui/AddActionMenu.module.css"
 
 export default function MonthPicker({ value, onChange }) {
   const { id, root, open, toggle, close, popupProps } = useFinancePopover()
@@ -36,7 +37,7 @@ export default function MonthPicker({ value, onChange }) {
         {...popupProps}
         role="dialog"
         aria-label="Selecionar mês"
-        className={styles.popover}
+        className={popoverStyles.popover}
       >
         <div className={styles.pickerHeading}>
           <IconButton

@@ -8,6 +8,8 @@ import com.kawz.tattoo.api.anamnese.dto.AnamneseResumoResponse;
 import com.kawz.tattoo.domain.anamnese.Anamnese;
 import com.kawz.tattoo.domain.sessao.Sessao;
 
+import java.time.LocalDate;
+
 public final class AnamneseMapper {
     private AnamneseMapper() {}
 
@@ -19,11 +21,11 @@ public final class AnamneseMapper {
                 value.getEndereco(), value.getRg(), value.getCpf(),
                 read(json, value.getSaudeJson(), AnamneseInput.SaudeInput.class),
                 value.getDataAssinatura(), value.getAssinaturaUrl(),
-                read(json, value.getProcedimentoJson(), AnamneseInput.ProcedimentoInput.class),
                 value.getPdfUrl(), value.getTransactionRef(), value.getDocumentoAssinadoUrl(),
                 value.getDocumentoAssinadoPublicId(), value.getDocumentoAssinadoNome(),
                 value.getDocumentoAssinadoMime(), value.getDocumentoAssinadoBytes(),
-                value.getDocumentoAssinadoEm(), value.getDadosSaude(), value.getPreparacaoTatuagem());
+                value.getDocumentoAssinadoEm(), value.getDadosSaude(), value.getPreparacaoTatuagem(),
+                read(json, value.getProcedimentoJson(), AnamneseInput.ProcedimentoInput.class));
     }
 
     public static AnamneseResumoResponse toResumo(Anamnese value) {
@@ -38,8 +40,21 @@ public final class AnamneseMapper {
 
     public static Anamnese toEntity(AnamneseInput input, Sessao sessao, ObjectMapper json) {
         Anamnese value = new Anamnese(sessao, input.dadosSaude(), input.preparacaoTatuagem());
-        preencher(value, input, json);
+        preencher(value, comDadosDaSessao(input, sessao), json);
         return value;
+    }
+
+    private static AnamneseInput comDadosDaSessao(AnamneseInput input, Sessao sessao) {
+        AnamneseInput.ProcedimentoInput procedimento = input.procedimento();
+        String observacoes = procedimento == null ? null : procedimento.observacoes();
+        String profissional = procedimento == null ? null : procedimento.profissional();
+        String local = sessao.getProjeto().getCaracteristicas().getLocalizacaoCorpo();
+        LocalDate data = sessao.getDataHorario() == null ? null : sessao.getDataHorario().toLocalDate();
+        return new AnamneseInput(input.logoUrl(), input.nome(), input.dataNascimento(), input.ocupacao(),
+                input.telefone(), input.whatsapp(), input.endereco(), input.rg(), input.cpf(), input.saude(),
+                input.dataAssinatura(), input.assinaturaUrl(),
+                new AnamneseInput.ProcedimentoInput(local, observacoes, profissional, data),
+                input.dadosSaude(), input.preparacaoTatuagem());
     }
 
     public static void preencher(Anamnese value, AnamneseInput input, ObjectMapper json) {

@@ -50,4 +50,5 @@ public record AnamneseInput(
             String local, @Size(max = 4000) String observacoes,
             @Size(max = 150) String profissional,
             @JsonDeserialize(using = FlexibleLocalDateDeserializer.class) LocalDate data) {}
+    
 }
