@@ -1,7 +1,7 @@
 
 
-CREATE DATABASE IF NOT EXISTS kanz_tattoo;
-USE kanz_tattoo;
+CREATE DATABASE IF NOT EXISTS kawz_tattoo;
+USE kawz_tattoo;
 
 -- ---------------------------------------------------------
 -- 1. Tabelas Independentes / Sem Dependência Externa Directa
