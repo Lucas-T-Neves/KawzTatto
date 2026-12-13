@@ -82,14 +82,15 @@ export function toApiActivity(form, tatuadorId) {
   if (!form.name?.trim()) throw new Error("Informe o título da atividade.")
   const type = kindToType[form.kind] || form.kind?.toUpperCase()
   if (!type) throw new Error("Informe o tipo da atividade.")
-  const description = form.notes?.trim() || form.name.trim()
+  const title = form.name.trim()
   return {
     tatuadorId: Number(tatuadorId),
     projetoId: form.projectId ? Number(form.projectId) : null,
     clienteId: form.clientId ? Number(form.clientId) : null,
-    descricao: description,
+    // A API exige uma descrição curta, separada das observações.
+    descricao: title.slice(0, 45).replace(/[\uD800-\uDBFF]$/, ""),
     tipo: type,
-    titulo: form.name.trim(),
+    titulo: title,
     data: form.date || null,
     inicio: form.start || null,
     termino: form.end || null,

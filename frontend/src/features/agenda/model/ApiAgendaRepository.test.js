@@ -4,6 +4,7 @@ import { strict as assert } from "node:assert"
 import ApiAgendaRepository, {
   fromApiActivity,
   fromApiSession,
+  toApiActivity,
   toApiSession,
 } from "./ApiAgendaRepository.js"
 
@@ -115,7 +116,7 @@ test("save de atividade mantém endpoint de atividades", async (t) => {
     tatuadorId: 8,
     projetoId: 44,
     clienteId: 55,
-    descricao: "Ligar",
+    descricao: "Contato",
     tipo: "TAREFA",
     titulo: "Contato",
     data: "2026-10-30",
@@ -124,6 +125,25 @@ test("save de atividade mantém endpoint de atividades", async (t) => {
     local: null,
     observacoes: "Ligar",
   })
+})
+
+for (const kind of ["Tarefa", "Evento"]) {
+  test(`${kind} preserva o título e as observações de até 2000 caracteres`, () => {
+    const name = "A".repeat(120)
+    for (const size of [0, 45, 46, 2000]) {
+      const notes = "x".repeat(size)
+      const activity = toApiActivity({ kind, name, notes }, 1)
+      assert.equal(activity.titulo, name)
+      assert.equal(activity.descricao, name.slice(0, 45))
+      assert.equal(activity.observacoes, notes || null)
+    }
+  })
+}
+
+test("a descrição curta não divide um emoji no limite da API", () => {
+  const prefix = "A".repeat(44)
+  const activity = toApiActivity({ kind: "Evento", name: prefix + "📅" }, 1)
+  assert.equal(activity.descricao, prefix)
 })
 
 test("ao confirmar uma sessão, o repositório repassa a recusa da API", async (t) => {
