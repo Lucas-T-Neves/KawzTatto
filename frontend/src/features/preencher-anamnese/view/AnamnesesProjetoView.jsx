@@ -6,7 +6,6 @@ import MenuAcoes from "@/shared/ui/menu-acoes/MenuAcoes.jsx"
 import { cssClass } from "@/shared/styles/classes.js"
 import useAnamnesesProjetoViewModel from "../viewmodel/useAnamnesesProjetoViewModel.js"
 import styles from "./Anamneses.module.css"
-import DadosPdfView from "./DadosPdfView.jsx"
 
 const hasPdf = (item) => Boolean(item?.pdfUrl) || item?.status === "READY"
 const hasSigned = (item) => Boolean(item?.documentoAssinadoUrl)
@@ -70,10 +69,10 @@ export default function AnamnesesProjetoView({ projectId, clientId, token, profe
     if (session && await vm.uploadSigned(session, record, file)) closeModal()
   }
   const submitDownload = async (signed = false) => {
-    if (await vm.download(record.id, signed)) closeModal()
-  }
-  const generate = async (data) => {
-    if (await vm.generateAndDownload(session, record, data)) closeModal()
+    const success = signed || hasPdf(record)
+      ? await vm.download(record.id, signed)
+      : await vm.generateAndDownload(session, record)
+    if (success) closeModal()
   }
 
   return (
@@ -151,7 +150,6 @@ export default function AnamnesesProjetoView({ projectId, clientId, token, profe
               records={records}
               value={sessionId}
               onChange={(id) => {
-                if (!uploadMode) setMode("download")
                 setSessionId(id)
                 vm.clearActionError()
               }}
@@ -166,26 +164,13 @@ export default function AnamnesesProjetoView({ projectId, clientId, token, profe
               </>
             ) : (
               <>
-                {(!record || mode === "copy") && (
-                  <DadosPdfView key={sessionId} repository={vm.repository} recordId={record?.id}
-                    client={vm.formOptions.client} session={session} professional={professional}
-                    busy={vm.busy} onGenerate={generate} />
-                )}
-                {record && !hasPdf(record) && mode !== "copy" && (
-                  <p>O PDF original usa os dados salvos nesta sessão. Para completar a ficha sem alterar o cadastro, faça uma cópia.</p>
+                {!hasPdf(record) && (
+                  <p>Os dados cadastrados serão preenchidos no PDF. Os demais campos são preenchidos à mão na sessão.</p>
                 )}
                 <div className={styles.actions}>
-                  {record && mode !== "copy" && (
-                    <>
-                      {hasPdf(record)
-                        ? <Botao disabled={vm.busy} onClick={() => submitDownload()}>Baixar ficha original</Botao>
-                        : <Botao disabled={vm.busy} onClick={() => generate()}>Gerar e baixar PDF</Botao>}
-                      <Botao variant="neutral" disabled={vm.busy} onClick={() => setMode("copy")}>
-                        Preencher cópia
-                      </Botao>
-                    </>
-                  )}
-                  {mode === "copy" && <Botao variant="neutral" onClick={() => setMode("download")}>Voltar</Botao>}
+                  <Botao disabled={vm.busy} onClick={() => submitDownload()}>
+                    {hasPdf(record) ? "Baixar ficha original" : "Gerar e baixar PDF"}
+                  </Botao>
                   {hasSigned(record) && (
                     <Botao variant="neutral" disabled={vm.busy} onClick={() => submitDownload(true)}>Baixar ficha assinada</Botao>
                   )}

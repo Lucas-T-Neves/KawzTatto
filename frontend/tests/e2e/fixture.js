@@ -106,7 +106,11 @@ export const test = base.extend({
         db.anamneses[0].pdfUrl = "https://example.test/ficha.pdf"
         return json(db.anamneses[0])
       }
-      if (method === "GET" && path === "anamneses/6") return json(db.anamneses[0])
+      if (method === "POST" && path === "anamneses/6/documento-assinado") {
+        if (!req.postDataBuffer().includes('filename="assinada.pdf"')) errors.push("PDF assinado ausente")
+        db.anamneses[0].documentoAssinadoUrl = "https://example.test/assinada.pdf"
+        return json(db.anamneses[0])
+      }
       if (method === "POST" && path === "atividades") {
         const data = req.postDataJSON()
         if (
@@ -119,7 +123,7 @@ export const test = base.extend({
       if (method === "GET") {
         if (deleted.has(path)) return problem(404)
         if (path === "tatuadores/1/atividades") return json(db.atividades)
-        if (path === "anamneses/6/download")
+        if (path === "anamneses/6/download" || path === "anamneses/6/documento-assinado/download")
           return route.fulfill({
             contentType: "application/pdf",
             body: "%PDF-1.4\n%%EOF",

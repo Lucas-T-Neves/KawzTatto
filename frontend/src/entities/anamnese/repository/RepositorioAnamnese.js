@@ -41,10 +41,6 @@ export default class RepositorioAnamnese {
     return record
   }
 
-  get(id, signal) {
-    return this.request(`/api/v1/anamneses/${idPath(id)}`, { signal })
-  }
-
   generate(id) {
     return this.request(`/api/v1/anamneses/${idPath(id)}/pdf`, { method: "POST" })
   }

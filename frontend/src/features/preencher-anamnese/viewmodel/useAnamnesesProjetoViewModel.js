@@ -53,11 +53,8 @@ export default function useAnamnesesProjetoViewModel(projectId, clientId, token,
     setList((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item))
   }
 
-  const createRecord = async (session, fields) => {
-    const record = await repository.create(session.id, {
-      ...preencherDadosIniciais(formOptions.client, session, professional),
-      ...fields,
-    })
+  const createRecord = async (session) => {
+    const record = await repository.create(session.id, preencherDadosIniciais(formOptions.client, session, professional))
     setList((items) => [{
       ...record,
       titulo: `Anamnese · ${record.nome || formOptions?.client?.nome || "Cliente"}`,
@@ -90,8 +87,8 @@ export default function useAnamnesesProjetoViewModel(projectId, clientId, token,
     }
   }
 
-  const generateAndDownload = (session, record, data) => act(async () => {
-    const target = record ?? await createRecord(session, data)
+  const generateAndDownload = (session, record) => act(async () => {
+    const target = record ?? await createRecord(session)
     try {
       updateRow(target.id, await repository.generate(target.id))
     } catch (error) {
@@ -116,7 +113,7 @@ export default function useAnamnesesProjetoViewModel(projectId, clientId, token,
   const download = (id, signed) => act(() => savePdf(id, signed))
 
   return {
-    list, loadError, retryList, formOptions, formLoadError, resetForm, repository,
+    list, loadError, retryList, formOptions, formLoadError, resetForm,
     busy, actionError, clearActionError: () => setActionError(""), generateAndDownload, uploadSigned, download,
   }
 }

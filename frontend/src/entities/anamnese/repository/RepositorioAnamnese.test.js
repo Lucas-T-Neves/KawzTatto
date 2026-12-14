@@ -49,7 +49,7 @@ test("handles Problem Details returned as a blob for a failed download", async (
   })
 })
 
-test("anamnese preenche o procedimento com o local e as observações da sessão", () => {
+test("anamnese envia as observações sem confundir o endereço de atendimento com o local da tatuagem", () => {
   const client = { nome: "Cliente", telefone: "(11) 90000-0000", cpf: "000.000.000-00" }
   const session = {
     localAtendimento: "Estúdio",
@@ -59,7 +59,6 @@ test("anamnese preenche o procedimento com o local e as observações da sessão
   assert.deepEqual(preencherDadosIniciais(client, session, "Tatuadora"), {
     ...client,
     procedimento: {
-      local: "Estúdio",
       observacoes: "Conferir o desenho",
       data: "2026-12-10",
       profissional: "Tatuadora",
@@ -67,9 +66,9 @@ test("anamnese preenche o procedimento com o local e as observações da sessão
   })
 })
 
-test("anamnese omite do JSON os campos ausentes na sessão", () => {
-  const data = preencherDadosIniciais({}, { dataHorario: "2026-12-10T10:00:00" }, "Tatuadora")
+test("anamnese deixa em branco observações ausentes e nome de exemplo do profissional", () => {
+  const data = preencherDadosIniciais({}, { dataHorario: "2026-12-10T10:00:00" }, " String ")
   assert.deepEqual(JSON.parse(JSON.stringify(data)).procedimento, {
-    data: "2026-12-10", profissional: "Tatuadora",
+    data: "2026-12-10", profissional: "", observacoes: "",
   })
 })
