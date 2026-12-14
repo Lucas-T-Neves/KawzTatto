@@ -1,0 +1,6 @@
+.sidebar { display:flex; flex-direction:column; overflow:hidden; }
+.sidebarContent { display:flex; flex-direction:column; flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; }
+.sidebarFooter { flex-shrink:0; padding-top:var(--space-md); }
+@media(max-width:640px) {
+  .sidebarContent { flex-direction:row; flex-wrap:wrap; overflow:visible; }
+}

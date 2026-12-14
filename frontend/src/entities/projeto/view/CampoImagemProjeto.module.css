@@ -1,0 +1,52 @@
+.project-image-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.project-image-field input[type="file"] {
+  min-width: 0;
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--text-xs);
+}
+
+.project-image-field input::file-selector-button {
+  margin-right: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: var(--corner-md);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.project-image-preview {
+  padding: var(--space-md);
+  background: var(--input-bg);
+  border-radius: var(--corner-md);
+}
+
+.project-image-preview img {
+  width: 100%;
+  max-height: calc(var(--space-2xl) * 8);
+  object-fit: contain;
+  border-radius: var(--corner-sm);
+}
+
+.project-image-preview figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  font-size: var(--text-xs);
+}
+
+.project-image-preview figcaption>span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

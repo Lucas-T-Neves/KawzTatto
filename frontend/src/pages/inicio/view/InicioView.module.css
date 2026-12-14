@@ -1,0 +1,8 @@
+.alertas {
+  min-height: 0;
+  overflow: auto;
+}
+
+.alertas .registro {
+  min-height: calc(var(--space-2xl) * 4);
+}

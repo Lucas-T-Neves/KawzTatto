@@ -1,0 +1,73 @@
+@keyframes session-reminder-bell-press {
+  50% {
+    transform: scale(.8);
+  }
+}
+
+.session-reminders {
+  min-width: 0;
+  margin-bottom: var(--space-md);
+}
+
+.session-reminder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.session-reminder-list .session-reminder {
+  background: var(--reminder-background, var(--input-bg)) !important;
+  border-color: var(--reminder-border, transparent);
+}
+
+.session-reminder-list .session-reminder[data-reminder-tone="urgent"] {
+  --reminder-background: color-mix(in srgb, var(--danger) 24%, var(--input-bg));
+  --reminder-border: color-mix(in srgb, var(--danger) 48%, var(--input-bg));
+}
+
+.session-reminder-list .session-reminder[data-reminder-tone="upcoming"] {
+  --reminder-background: color-mix(in srgb, var(--warning) 16%, var(--input-bg));
+  --reminder-border: color-mix(in srgb, var(--warning) 38%, var(--input-bg));
+}
+
+.session-reminder-list .session-reminder:hover {
+  background: color-mix(in srgb, var(--reminder-background, var(--input-bg)) 85%, var(--text-primary)) !important;
+}
+
+.session-reminder-bell-urgent {
+  color: var(--status-negative-text);
+}
+
+.session-reminder-bell-upcoming {
+  color: var(--status-pending-text);
+}
+
+.session-reminder-bell-neutral {
+  color: var(--text-secondary);
+}
+
+.session-reminder .record-main {
+  overflow-wrap: anywhere;
+}
+
+.session-reminder-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-reminder:hover .session-reminder-heading .control-icon {
+    animation: session-reminder-bell-press 260ms ease-in-out;
+  }
+}
+
+.session-reminder-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

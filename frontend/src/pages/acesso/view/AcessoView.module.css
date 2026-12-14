@@ -1,0 +1,107 @@
+.local-access-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--cor-fundo);
+}
+
+.local-access-ball {
+  position: absolute;
+  width: 32vmin;
+  height: 32vmin;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--cor-destaque) 55%, transparent);
+  box-shadow: var(--ball-offset, 40vmin) 0 5.5vmin currentColor;
+  backface-visibility: hidden;
+  animation: local-access-orbit linear infinite;
+}
+
+.local-access-ball:nth-child(even) {
+  color: color-mix(in srgb, var(--cor-suporte) 45%, transparent);
+}
+
+.local-access-ball:nth-child(1) {
+  top: 77%;
+  left: 88%;
+  animation-duration: 40s;
+  animation-delay: -3s;
+  transform-origin: 16vw -2vh;
+}
+
+.local-access-ball:nth-child(2) {
+  --ball-offset: -40vmin;
+  top: 42%;
+  left: 2%;
+  animation-duration: 53s;
+  animation-delay: -29s;
+  transform-origin: -19vw 21vh;
+}
+
+.local-access-ball:nth-child(3) {
+  top: 28%;
+  left: 18%;
+  animation-duration: 49s;
+  animation-delay: -8s;
+  transform-origin: -22vw 3vh;
+}
+
+.local-access-ball:nth-child(4) {
+  top: 50%;
+  left: 79%;
+  animation-duration: 26s;
+  animation-delay: -21s;
+  transform-origin: -17vw -6vh;
+}
+
+.local-access-ball:nth-child(5) {
+  --ball-offset: -40vmin;
+  top: 46%;
+  left: 15%;
+  animation-duration: 36s;
+  animation-delay: -40s;
+  transform-origin: 4vw 0;
+}
+
+.local-access-ball:nth-child(6) {
+  top: 77%;
+  left: 16%;
+  animation-duration: 31s;
+  animation-delay: -10s;
+  transform-origin: 18vw 4vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .local-access-ball {
+    animation-play-state: paused;
+  }
+}
+
+.local-access-logo {
+  width: calc(var(--space-2xl) * 3);
+  align-self: center;
+  border-radius: var(--corner-full);
+}
+
+.local-access-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  text-align: center;
+}
+
+.local-access-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+@keyframes local-access-orbit {
+  from {
+    transform: translate3d(0, 0, 1px) rotate(0deg);
+  }
+  to {
+    transform: translate3d(0, 0, 1px) rotate(360deg);
+  }
+}

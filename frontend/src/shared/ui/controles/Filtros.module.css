@@ -1,0 +1,14 @@
+.calendar-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.calendar-filters>* {
+  width: 100%;
+}
+
+.calendar-filters-actions {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -1,0 +1,14 @@
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.filtros>* {
+  width: 100%;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+}

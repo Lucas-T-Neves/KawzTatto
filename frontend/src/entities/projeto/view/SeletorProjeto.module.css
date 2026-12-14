@@ -1,0 +1,57 @@
+.project-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.project-select-trigger {
+  width: 100%;
+  justify-content: space-between !important;
+  height: calc(var(--space-2xl) * 1.75);
+  background: var(--input-bg) !important;
+  border-radius: var(--corner-md) !important;
+  text-align: left;
+}
+
+.project-select-trigger>span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.project-select-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  padding: var(--space-sm);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.project-select-popover:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.project-select-popover::backdrop {
+  background: transparent;
+}
+
+.project-select-popover button {
+  width: 100%;
+  flex-shrink: 0;
+  justify-content: flex-start;
+  height: auto;
+  min-height: calc(var(--space-2xl) * 1.5);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.project-select-popover button[aria-selected="true"] {
+  background: var(--surface-hover) !important;
+  color: var(--text-primary);
+}

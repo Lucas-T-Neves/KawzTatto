@@ -1,3 +1,4 @@
+import "./registrar-alias.js"
 import { registerHooks } from "node:module"
 import { readFileSync } from "node:fs"
 import ts from "typescript"

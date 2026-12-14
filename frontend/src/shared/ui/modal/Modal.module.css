@@ -1,0 +1,20 @@
+.dialog { position:fixed; inset:0; margin:auto; padding:0; width:var(--modal-width); max-width:calc(100vw - var(--space-2xl) * 2); max-height:calc(100dvh - var(--space-2xl) * 2); border:0; border-radius:var(--corner-lg); background:transparent; color:var(--text-primary); overflow:visible; font-family:var(--font-sans); }
+.dialog:not([open]) { display:none; }
+.dialog::backdrop { background:var(--modal-scrim); }
+.modalsmall { --modal-width:calc(var(--space-2xl) * 20); }
+.modalmedium { --modal-width:calc(var(--space-2xl) * 26); }
+.modallarge { --modal-width:calc(var(--space-2xl) * 32); }
+.modalPanel { display:flex; flex-direction:column; width:100%; max-height:calc(100dvh - var(--space-2xl) * 2); min-height:0; border:solid var(--glass-edge); border-width:var(--control-border-width); border-radius:var(--corner-lg); background:var(--surface-bg); box-shadow:var(--glass-shadow); overflow:hidden; }
+.modalHeader { display:flex; flex-direction:column; gap:var(--space-lg); flex-shrink:0; padding:var(--space-xl) var(--space-2xl); border-bottom:solid var(--border-primary); border-bottom-width:var(--control-border-width); }
+.modalHeaderMain { display:flex; align-items:center; justify-content:space-between; gap:var(--space-xl); width:100%; min-width:0; }
+.modalHeaderWithContent { gap:var(--space-md); }
+.modalHeaderContent { width:100%; min-width:0; }
+.modalTitle { font-size:var(--text-xl); font-weight:var(--font-weight-semibold); min-width:0; overflow-wrap:anywhere; }
+.modalBody { min-height:0; overflow-y:auto; overflow-x:hidden; padding:var(--space-2xl); }
+.modalBodyLocked { overflow:hidden; }
+.modalFooter { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-lg); flex-shrink:0; padding:var(--space-xl) var(--space-2xl); border-top:solid var(--border-primary); border-top-width:var(--control-border-width); }
+@media(max-width:640px) {
+  .modalHeader, .modalBody, .modalFooter { padding:var(--space-lg); }
+  .modalHeaderMain { gap:var(--space-md); }
+  .modalFooter { gap:var(--space-md); }
+}

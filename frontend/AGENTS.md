@@ -8,19 +8,12 @@ Start Vite with `npm run dev` from `frontend/` and open `http://localhost:8443`.
 
 ## Project Structure
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+See ARQUITETURA.md for the source map. Keep layer names and MVVM segments in English, domain file names in Portuguese. Use public index.js exports across slices.
 
-- `src/main.jsx` - React entrypoint; imports `src/index.css` and mounts `src/App.jsx` into the `#root` element
-- `src/App.jsx` - Primary application component and the usual starting point for UI work
-- `src/App.module.css` - Locally scoped application and component styles
-- `src/styles/classes.js` - Resolves local CSS Module class names and leaves global utility classes unchanged
-- `src/ui/index.jsx` and `src/ui/Controls.module.css` - Local accessible React controls, fields, modal and sidebar; no external component kit
-- `src/index.css` - Global design-system tokens, font/base rules and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.jsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.js` - React and Tailwind CSS v4 plugins, `@` alias for `src`, and `/api/v1` development proxy
-- `jsconfig.json` - JavaScript editor configuration and path aliases
-- `.mise.toml` - Toolchain versions for Node.js
+- src/app/main.jsx initializes React and imports src/app/styles/global.css.
+- src/app/App.jsx owns authentication. src/app/router/Rotas.jsx registers routes. src/app/view/AreaAutenticada.jsx composes pages and src/app/viewmodel/useAreaAutenticadaViewModel.js coordinates their state.
+- src/pages, src/widgets, src/features and src/entities group screens, reusable sections, user actions and domain data respectively.
+- src/shared contains common controls, styles, hooks and HTTP utilities.
 
 ## Dependencies
 
@@ -34,16 +27,16 @@ This is the canonical project structure. Start with task-relevant files below. O
 
 Preserve the MVVM architecture, local data, login flow and accessible controls. Use native popovers for selectors and native `dialog` elements for modals with browser-managed focus. Do not introduce a third-party component kit.
 
-This project uses **CSS Modules** for application styles. Use `src/App.module.css` and resolve its class names through `cssClass` from `src/styles/classes.js`. For DOM queries, use `classSelector` to resolve module class names rather than hardcoded selectors. Global utility names are passed through unchanged. Reuse local React primitives from `src/ui/index.jsx`.
+This project uses **CSS Modules** for application styles. Keep page-specific CSS in the matching View.module.css and control styles alongside each component. For shared styles use `src/shared/styles/Aplicacao.module.css` and resolve its class names through `cssClass` from `src/shared/styles/classes.js`. For DOM queries, use `classSelector` to resolve module class names rather than hardcoded selectors. Global utility names are passed through unchanged. Reuse local React primitives from `src/shared/ui/controles/index.jsx`.
 
-Tailwind CSS v4 remains installed for the existing global reset and utilities via `@tailwindcss/vite` in `vite.config.js`. `src/index.css` owns all design-system variables, font wiring and base styles; do not hardcode visual values in JSX. Keep CSS `@import` statements first, then any `@font-face` rules and font-family defaults. No external UI component library is required.
+Tailwind CSS v4 remains installed for the existing global reset and utilities via `@tailwindcss/vite` in `vite.config.js`. `src/app/styles/global.css` owns all design-system variables, font wiring and base styles; do not hardcode visual values in JSX. Keep CSS `@import` statements first, then any `@font-face` rules and font-family defaults. No external UI component library is required.
 
 ## Verification
 
 - Browser tests with an isolated simulated API: `npm run test:e2e` (see README for browser setup).
 
 - Production build: `npm run build`
-- Model and API tests: `node --test "src/features/**/*.test.js" "src/styles/*.test.js"`
+- Model and API tests: `npm run test:model` and `npm run test:architecture`
 - Local UI rendering tests: `npm run test:ui` (HTML rendering only, not browser layout or interaction)
 - The application source uses `.js` and `.jsx`, not TypeScript.
 

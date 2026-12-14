@@ -1,0 +1,75 @@
+const parseMoney = (value, label) => {
+  const number = Number(value)
+  if (!Number.isFinite(number) || number < 0) throw new Error(`Informe ${label} válido.`)
+  return number
+}
+
+const parsePositiveInt = (value, label) => {
+  const number = Number(value)
+  if (!Number.isInteger(number) || number < 1) throw new Error(`Informe ${label} válido.`)
+  return number
+}
+
+const normalizeStatus = (value) => {
+  const normalized = String(value || "")
+    .replaceAll("_", " ")
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+  if (!normalized) return ""
+  if (["orcamento", "planejamento"].includes(normalized)) return "A iniciar"
+  if (normalized === "em andamento") return "Em andamento"
+  if (normalized === "concluido") return "Finalizado"
+  if (normalized === "cancelado") return "Cancelado"
+  return normalized[0].toLocaleUpperCase("pt-BR") + normalized.slice(1)
+}
+
+export const converterProjetoDaApi = (item) => ({
+  id: String(item.id),
+  name: item.nome || item.descricao || "Projeto",
+  clientId: item.clienteId ? String(item.clienteId) : "",
+  status: normalizeStatus(item.statusProjeto),
+  description: item.descricao || "",
+  folder: item.linkPasta || "",
+  total: item.valorTotal != null ? String(item.valorTotal) : "",
+  deposit: item.valorSinal != null ? String(item.valorSinal) : "",
+  estimate: item.quantidadeSessoes != null ? String(item.quantidadeSessoes) : "",
+  expires: item.dataValidade || "",
+  pre: item.lembretePre || "",
+  post: item.lembretePost || "",
+  style: item.estiloArte || "",
+  body: item.localizacaoCorpo || "",
+  size: item.tamanho || "",
+  colors: item.cores || "",
+  complexity: item.complexidade || "",
+  idea: item.ideiaExpectativa || "",
+  source: "api",
+})
+
+export function converterProjetoParaApi(form, profile) {
+  if (!profile?.id) throw new Error("Entre novamente na sua conta para salvar o projeto.")
+  if (!form.clientId) throw new Error("Selecione o cliente do projeto.")
+  if (!form.status?.trim()) throw new Error("Informe o status do projeto.")
+  const descricao = form.description?.trim() || form.name?.trim()
+  if (!descricao) throw new Error("Informe a descrição do projeto.")
+  return {
+    tatuadorId: Number(profile.id),
+    clienteId: Number(form.clientId),
+    nome: form.name?.trim() || descricao,
+    descricao,
+    linkPasta: form.folder?.trim() || null,
+    statusProjeto: form.status.trim(),
+    valorTotal: parseMoney(form.total, "valor total"),
+    valorSinal: parseMoney(form.deposit, "valor de sinal"),
+    quantidadeSessoes: parsePositiveInt(form.estimate, "quantidade de sessões"),
+    dataValidade: form.expires || null,
+    lembretePre: form.pre?.trim() || null,
+    lembretePost: form.post?.trim() || null,
+    ideiaExpectativa: form.idea?.trim() || null,
+    estiloArte: form.style?.trim() || null,
+    localizacaoCorpo: form.body?.trim() || null,
+    tamanho: form.size?.trim() || null,
+    dificuldade: form.difficulty?.trim() || null,
+    cores: form.colors?.trim() || null,
+    complexidade: form.complexity?.trim() || null,
+  }
+}

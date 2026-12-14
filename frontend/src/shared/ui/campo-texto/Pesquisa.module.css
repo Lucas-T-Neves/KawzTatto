@@ -1,0 +1,27 @@
+.pesquisa {
+  width: calc(var(--space-2xl) * 10);
+  max-width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pesquisa>div>div {
+  background: var(--input-bg);
+  border-radius: var(--corner-md);
+  height: calc(var(--space-2xl) * 1.75);
+  box-sizing: border-box;
+}
+
+.pesquisa input {
+  background: transparent;
+  min-width: 0;
+  height: auto;
+}
+
+@media(max-width:640px) {
+
+  .pesquisa {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}

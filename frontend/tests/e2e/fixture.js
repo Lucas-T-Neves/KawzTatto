@@ -11,9 +11,11 @@ export async function login(page, senha = "teste12345") {
 }
 
 export const test = base.extend({
-  page: async ({ page, context, baseURL }, use) => {
+  fixedTime: [null, { option: true }],
+  page: async ({ page, context, baseURL, fixedTime }, use) => {
     const errors = []
-    const date = new Date().toLocaleDateString("sv-SE", {
+    if (fixedTime) await page.clock.setFixedTime(new Date(fixedTime))
+    const date = new Date(fixedTime ?? Date.now()).toLocaleDateString("sv-SE", {
       timeZone: "America/Sao_Paulo",
     })
     const deleted = new Set()
@@ -74,9 +76,9 @@ export const test = base.extend({
       if (!pathname.startsWith("/api/")) return route.continue()
       const path = pathname.slice("/api/v1/".length)
       const method = req.method()
-      const problem = (status) => {
+      const problem = (status, json = {}) => {
         expectedErrors.add(status + " " + req.url())
-        return route.fulfill({ status, json: {} })
+        return route.fulfill({ status, json })
       }
       const json = (value) => route.fulfill({ json: value })
       if (path === "tatuadores/autenticacao" && method === "POST") {
@@ -119,7 +121,7 @@ export const test = base.extend({
           })
         if (resource === "clientes" && child === "conversa")
           return json({ status: "NAO_CONFIGURADA" })
-        if (path === "dashboard") return json({})
+        if (path === "dashboard") return json({ alertas: [] })
         if (
           [
             "follow-ups",
@@ -141,7 +143,13 @@ export const test = base.extend({
       }
       if (rows && !child) {
         if (method === "POST" && !id) {
-          const row = { ...req.postDataJSON(), id: nextId++ }
+          const data = req.postDataJSON()
+          if (resource === "projetos" && data.valorSinal > data.valorTotal)
+            return problem(422, {
+              type: "https://kawz-tattoo-api.local/erros/regra-violada",
+              detail: "O sinal não pode ser maior que o valor total",
+            })
+          const row = { ...data, id: nextId++ }
           rows.push(row)
           return json(row)
         }

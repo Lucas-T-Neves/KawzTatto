@@ -1,0 +1,7 @@
+@media(min-width:1025px) {
+  .pesquisa {
+    flex: 0 0 clamp(220px, 24vw, 320px);
+    width: clamp(220px, 24vw, 320px);
+    margin-left: auto;
+  }
+}

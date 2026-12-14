@@ -4,6 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test:quality": "playwright test -c playwright.quality.config.js",
+    "test:a11y": "npm run test:quality -- accessibility.spec.js",
+    "test:ux": "npm run test:quality -- ux.spec.js",
+    "test:visual": "npm run test:quality -- visual.spec.js",
     "test:integration": "playwright test --config playwright.integration.config.js",
     "test:integration:headed": "playwright test --config playwright.integration.config.js --headed",
     "test:e2e": "playwright test",
@@ -12,7 +16,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test:ui": "node --import ./scripts/register-ui-tests.js --test src/ui/controls.test.js"
+    "test:architecture": "node --test tests/arquitetura.test.js",
+    "test:model": "node --import ./scripts/registrar-alias.js --test \"src/**/model/*.test.js\" \"src/**/repository/*.test.js\" \"src/shared/styles/*.test.js\"",
+    "test:ui": "node --import ./scripts/register-ui-tests.js --test src/app/controles.test.js"
   },
   "dependencies": {
     "axios": "^1.22.0",
@@ -22,6 +28,7 @@
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.0.0",

@@ -36,20 +36,19 @@ Na Anamnese, o usuário escolhe uma sessão, baixa a ficha com os dados já cada
 
 ## Organização
 
-- `src/App.jsx` controla a sessão de login e monta as rotas. `src/routes.js` concentra os caminhos da navegação.
-- `src/views/Workspace.jsx` coordena os repositórios, a navegação e as ações compartilhadas das telas autenticadas. `src/components/WorkspaceLayout.jsx` contém a navegação lateral e a ação de sair.
-- Cada tela tem uma View em `src/features/`: `HomeView`, `AgendaView`, `ClientDetailView`, `ProjectDetailView` e `FinanceView`. `src/views/RecordsListView.jsx` reúne pesquisa, filtros e paginação das listas de clientes e projetos.
-- `src/features/studio/view/StudioEditorDialog.jsx` renderiza o editor compartilhado. Os campos ficam em `src/features/studio/model/editorFields.js` e as regras de validação e as etapas ficam em `formConfiguration.js`.
-- Os módulos em `src/features/` agrupam modelos, repositórios, ViewModels e componentes. A tela de acesso fica em `src/features/auth/view/LocalAccess.jsx`.
-- `src/shared/model/http.js` é o cliente Axios compartilhado por todas as integrações com a API. `apiRequest` aceita o contrato dos repositórios com `body`, e `axiosRequest` aceita opções do Axios, como `params` e `responseType` para downloads. Ambos usam a mesma URL base, aplicam o JWT e tratam cancelamento e mensagens de erro.
-- `src/ui/` reúne os controles compartilhados. Os tokens visuais ficam em `src/index.css`.
+O [guia de arquitetura](ARQUITETURA.md) descreve as seis camadas, os arquivos e o fluxo de cadastro de projeto.
+Cada tela em `src/pages/` reúne Model, ViewModel, View e CSS Module. As entidades separam mapeadores em `model/` e acesso HTTP em `repository/`. Os modelos de cadastro ficam em `src/features/editar-registro/model/formularios/`.
+
+A entrada é `src/app/main.jsx`. A área autenticada separa a composição visual em `src/app/view/AreaAutenticada.jsx` da coordenação em `src/app/viewmodel/useAreaAutenticadaViewModel.js`.
+O cliente Axios fica em `src/shared/api/clienteHttp.js`. Os controles reutilizáveis ficam em `src/shared/ui/`.
 
 ## Verificação
 
 Execute os comandos abaixo na pasta `frontend/`.
 
 ```bash
-node --test "src/features/**/*.test.js" "src/styles/*.test.js"
+npm run test:architecture
+npm run test:model
 npm run test:ui
 npm run build
 ```
@@ -76,10 +75,26 @@ A configuração de integração fornece um segredo JWT temporário e desliga as
 
 O cenário `diagnóstico` compara o comportamento real com duas restrições da antiga demonstração. Ele espera HTTP 409 ou 422 ao confirmar uma sessão sem sinal pago ou criar eventos sobrepostos. Se o servidor aceitar essas operações, o diagnóstico falha e o comando retorna código 1. Essas expectativas ainda dependem de uma decisão de negócio. Para repetir apenas os quatro fluxos principais, execute `npm run test:integration -- --grep-invert diagnóstico`.
 
+### Acessibilidade, experiência de uso e regressão visual
+
+Na pasta `frontend/`, use o mesmo navegador da suíte Playwright. Os cenários em `tests/quality/` utilizam a API simulada e fixam a data em 15 de junho de 2026 para estabilizar o calendário. Execute uma suíte por vez, pois elas compartilham a porta 18445.
+
+| Comando | Verificação |
+| --- | --- |
+| `npm run test:quality` | Executa as três suítes e gera um relatório conjunto |
+| `npm run test:a11y` | Executa regras automáticas do axe-core para WCAG 2.2 A e AA em 390 e 1440 px |
+| `npm run test:ux` | Exercita teclado, foco, correção de erros, cancelamento, busca e navegação |
+| `npm run test:visual` | Compara oito telas em 320, 390, 768 e 1440 px, verifica rolagem horizontal e limites do modal |
+| `npx playwright show-report playwright-report/quality` | Abre o relatório da última execução de qualidade |
+
+O relatório inclui anexos JSON por tela. Em `violations` estão os problemas detectados. Em `incomplete` estão itens para revisão humana. Complete a avaliação com leitor de tela, zoom, foco visível e sessões de uso com pessoas reais. Uma execução sem falhas não certifica conformidade WCAG.
+
+As referências visuais iniciais foram capturadas no Edge para Windows e registram o estado atual, inclusive problemas existentes. Compare as imagens esperadas, obtidas e diferenças antes de aceitar mudanças. Para renovar as referências após revisão, use `npm run test:quality -- visual.spec.js --update-snapshots` e confira as alterações no Git. Os PNG usam Git LFS.
+
 ## Documentação por módulo
 
-- [Clientes e WhatsApp](src/features/clients/README.md)
-- [Projetos, imagens e anamnese](src/features/projects/README.md)
-- [Agenda inicial e lembretes](src/features/studio/README.md)
-- [Financeiro](src/features/finance/README.md)
-- [Componentes de interface](src/ui/README.md)
+- [Clientes e WhatsApp](src/entities/cliente/README.md)
+- [Projetos, imagens e anamnese](src/entities/projeto/README.md)
+- [Agenda inicial e lembretes](src/pages/inicio/README.md)
+- [Financeiro](src/pages/financeiro/README.md)
+- [Componentes de interface](src/shared/ui/README.md)

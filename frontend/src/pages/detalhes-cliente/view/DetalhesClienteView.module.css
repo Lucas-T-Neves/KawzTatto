@@ -1,0 +1,26 @@
+main[data-pagina][data-detalhe] > .grade {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-template-areas: "information sessions" "information sessions" "information projects" "followups projects" "followups payments" "followups payments";
+  align-content: stretch;
+}
+
+@media(max-width:640px) {
+  main[data-pagina][data-detalhe] > .grade {
+    overflow-y: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "information" "sessions" "projects" "followups" "payments";
+  }
+}
+
+@media(max-width:1024px) {
+  main[data-pagina][data-detalhe] > .grade {
+    overflow-y: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "information" "sessions" "projects" "followups" "payments";
+  }
+}
