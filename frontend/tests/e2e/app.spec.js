@@ -67,9 +67,36 @@ test("anamnese: gerar e baixar arquivo da sessão", async ({ page }) => {
   await page.getByText("Baixar anamnese", { exact: true }).click()
   await page.getByRole("combobox", { name: /Sessão correspondente/ }).click()
   await page.getByRole("option").first().click()
+  await page.getByLabel("Data de nascimento").fill("1995-06-12")
+  await page.getByLabel("Ocupação").fill("Designer")
+  await page.getByLabel("RG", { exact: true }).fill("123")
+  await page.getByLabel("Endereço").fill("Rua A")
+  await page.getByRole("combobox", { name: /WhatsApp/ }).click()
+  await page.getByRole("option", { name: "Não", exact: true }).click()
+  const creation = page.waitForRequest("**/sessoes/4/anamnese")
+  const request = page.waitForRequest("**/anamneses/6/pdf")
   const file = page.waitForEvent("download", { timeout: 6000 })
   await button(page, "Gerar e baixar PDF").click()
+  expect((await creation).postDataJSON()).toMatchObject({
+    dataNascimento: "1995-06-12", ocupacao: "Designer", rg: "123", endereco: "Rua A", whatsapp: false,
+  })
+  expect((await request).postData()).toBeFalsy()
   expect((await file).suggestedFilename()).toBe("anamnese-6.pdf")
+  await page.getByRole("button", { name: /Anamnese ·/ }).click()
+  await button(page, "Preencher cópia").click()
+  await expect(page.getByLabel("Ocupação")).toHaveValue("Designer")
+  await expect(page.getByRole("combobox", { name: /WhatsApp/ })).toHaveText("Não")
+  await page.getByLabel("Ocupação").fill("Arquiteta")
+  const copy = page.frameLocator('iframe[title="Cópia da anamnese"]')
+  await expect(copy.locator("body")).toContainText("Arquiteta")
+  await expect(copy.locator("body")).toContainText("12/06/1995")
+  await copy.locator("body").evaluate(() => {
+    window.print = () => { document.body.dataset.printed = "true" }
+  })
+  await button(page, "Imprimir ou salvar cópia").click()
+  await expect(copy.locator("body")).toHaveAttribute("data-printed", "true")
+  await page.getByRole("dialog").getByRole("button", { name: "Voltar" }).click()
+  await button(page, "Baixar ficha original").waitFor()
 })
 
 test("projetos: criar e editar", async ({ page }) => {

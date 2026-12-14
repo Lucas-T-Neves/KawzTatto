@@ -49,10 +49,27 @@ test("handles Problem Details returned as a blob for a failed download", async (
   })
 })
 
-test("anamnese uses registered data and leaves manually completed fields out of the request", () => {
+test("anamnese preenche o procedimento com o local e as observações da sessão", () => {
   const client = { nome: "Cliente", telefone: "(11) 90000-0000", cpf: "000.000.000-00" }
-  assert.deepEqual(preencherDadosIniciais(client, { dataHorario: "2026-12-10T10:00:00" }, "Tatuadora"), {
+  const session = {
+    localAtendimento: "Estúdio",
+    observacoesSessao: "Conferir o desenho",
+    dataHorario: "2026-12-10T10:00:00",
+  }
+  assert.deepEqual(preencherDadosIniciais(client, session, "Tatuadora"), {
     ...client,
-    procedimento: { data: "2026-12-10", profissional: "Tatuadora" },
+    procedimento: {
+      local: "Estúdio",
+      observacoes: "Conferir o desenho",
+      data: "2026-12-10",
+      profissional: "Tatuadora",
+    },
+  })
+})
+
+test("anamnese omite do JSON os campos ausentes na sessão", () => {
+  const data = preencherDadosIniciais({}, { dataHorario: "2026-12-10T10:00:00" }, "Tatuadora")
+  assert.deepEqual(JSON.parse(JSON.stringify(data)).procedimento, {
+    data: "2026-12-10", profissional: "Tatuadora",
   })
 })

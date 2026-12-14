@@ -98,10 +98,15 @@ export const test = base.extend({
           errors.push("Imagem ausente")
         return json({ id: 5, url: "/logo.png" })
       }
-      if (method === "POST" && path === "sessoes/4/anamnese")
-        return json({ id: 6, sessaoId: 4 })
-      if (method === "POST" && path === "anamneses/6/pdf")
-        return json({ id: 6, sessaoId: 4, status: "READY" })
+      if (method === "POST" && path === "sessoes/4/anamnese") {
+        db.anamneses = [{ id: 6, sessaoId: 4, ...req.postDataJSON() }]
+        return json(db.anamneses[0])
+      }
+      if (method === "POST" && path === "anamneses/6/pdf") {
+        db.anamneses[0].pdfUrl = "https://example.test/ficha.pdf"
+        return json(db.anamneses[0])
+      }
+      if (method === "GET" && path === "anamneses/6") return json(db.anamneses[0])
       if (method === "POST" && path === "atividades") {
         const data = req.postDataJSON()
         if (

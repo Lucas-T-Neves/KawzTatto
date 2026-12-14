@@ -4,6 +4,8 @@ export function preencherDadosIniciais(client, session, professional) {
     telefone: client?.telefone || null,
     cpf: client?.cpf || null,
     procedimento: {
+      local: session.localAtendimento,
+      observacoes: session.observacoesSessao,
       data: session.dataHorario?.slice(0, 10) || null,
       profissional: professional || null,
     },
