@@ -1,5 +1,7 @@
 package com.kawz.tattoo.api.anamnese.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
 import java.time.Instant;
 import java.time.LocalDateTime;
 
@@ -16,4 +18,5 @@ public record AnamneseResumoResponse(
         String status,
         String pdfUrl,
         String documentoAssinadoUrl,
-        Instant documentoAssinadoEm) {}
+        @JsonFormat(pattern = "dd/MM/yyyy", timezone = "America/Sao_Paulo") Instant documentoAssinadoEm
+        ) {}

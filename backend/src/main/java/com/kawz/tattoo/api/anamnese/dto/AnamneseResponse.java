@@ -20,7 +20,6 @@ public record AnamneseResponse(
         AnamneseInput.SaudeInput saude,
         LocalDate dataAssinatura,
         String assinaturaUrl,
-        AnamneseInput.ProcedimentoInput procedimento,
         String pdfUrl,
         String transactionRef,
         String documentoAssinadoUrl,
@@ -30,4 +29,6 @@ public record AnamneseResponse(
         Long documentoAssinadoBytes,
         Instant documentoAssinadoEm,
         String dadosSaude,
-        String preparacaoTatuagem) {}
+        String preparacaoTatuagem,
+        AnamneseInput.ProcedimentoInput procedimento
+        ) {}
